@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
+
 import 'package:untitled/models/drivers.dart';
 import 'package:untitled/screens/driverScreenStat.dart';
-
 import 'package:untitled/screens/loginScreen.dart';
 import 'package:untitled/screens/registerScreen.dart';
 import 'package:untitled/screens/homeScreen.dart';
@@ -13,6 +13,8 @@ import 'package:untitled/screens/scheduleScreenDetails.dart';
 import 'package:untitled/screens/standings1Screen.dart';
 import 'package:untitled/screens/standingsScreen.dart';
 import 'package:untitled/screens/teamScreenStat.dart';
+import 'package:untitled/screens/favoritesSetupScreen.dart';
+
 import 'package:untitled/services/authState.dart';
 
 Future<void> main() async {
@@ -30,16 +32,40 @@ final GoRouter _router = GoRouter(
   refreshListenable: authState,
 
   redirect: (context, state) {
+    // Attendre la vérification de l'authentification
+    if (authState.isLoading) {
+      return null;
+    }
+
     final loggedIn = authState.isAuthenticated;
+    final setupCompleted = authState.favoritesSetupCompleted;
 
-    final loggingIn = state.matchedLocation == '/login';
-    final registering = state.matchedLocation == '/register';
+    final location = state.matchedLocation;
 
-    if (!loggedIn && !loggingIn && !registering) {
+    final loggingIn = location == '/login';
+    final registering = location == '/register';
+    final settingUpFavorites = location == '/favorites-setup';
+
+    // Utilisateur non connecté
+    if (!loggedIn) {
+      if (loggingIn || registering) {
+        return null;
+      }
+
       return '/login';
     }
 
-    if (loggedIn && (loggingIn || registering)) {
+    // Utilisateur connecté mais configuration non terminée
+    if (!setupCompleted) {
+      if (settingUpFavorites) {
+        return null;
+      }
+
+      return '/favorites-setup';
+    }
+
+    // Utilisateur connecté et configuration terminée
+    if (loggingIn || registering || settingUpFavorites) {
       return '/';
     }
 
@@ -53,9 +79,16 @@ final GoRouter _router = GoRouter(
     ),
 
     GoRoute(
+      path: '/favorites-setup',
+      builder: (context, state) =>
+      const FavoritesSetupScreen(),
+    ),
+
+    GoRoute(
       path: '/races',
       builder: (context, state) => const RacesScreen(),
     ),
+
     GoRoute(
       path: '/login',
       builder: (context, state) => const LoginScreen(),
@@ -66,16 +99,16 @@ final GoRouter _router = GoRouter(
       builder: (context, state) => const RegisterScreen(),
     ),
 
-
-
     GoRoute(
       path: '/drivers-standings',
-      builder: (context, state) => const DriversStandingsScreen(),
+      builder: (context, state) =>
+      const DriversStandingsScreen(),
     ),
 
     GoRoute(
       path: '/constructors-standings',
-      builder: (context, state) => const ConstructorsStandingsScreen(),
+      builder: (context, state) =>
+      const ConstructorsStandingsScreen(),
     ),
 
     GoRoute(
@@ -95,12 +128,8 @@ final GoRouter _router = GoRouter(
         );
       },
     ),
-
-
-
-
-
-  ]);
+  ],
+);
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

@@ -165,9 +165,10 @@ class AuthService {
       await _saveTokens(data);
 
       return true;
-    } catch (_) {
-      return false;
-    }
+    }  catch (error) {
+  await logoutLocal();
+  return false;
+  }
   }
 
   // ----------------------------------

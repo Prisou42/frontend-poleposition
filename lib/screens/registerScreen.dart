@@ -1,9 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:untitled/services/authState.dart';
 
 import '../services/authService.dart';
+import '../services/authState.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -41,29 +41,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!acceptTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Tu dois accepter les conditions d’utilisation.',
-          ),
+          content: Text('Tu dois accepter les conditions d’utilisation.'),
         ),
       );
       return;
     }
 
-    final username = usernameController.text.trim();
-    final email = emailController.text.trim();
-    final password = passwordController.text;
-
     setState(() => isLoading = true);
 
     try {
       await authService.register(
-        username: username,
-        email: email,
-        password: password,
+        username: usernameController.text.trim(),
+        email: emailController.text.trim(),
+        password: passwordController.text,
         acceptTerms: acceptTerms,
       );
 
-      // Récupération du profil et du statut des favoris
+      // Récupérer la session et le profil utilisateur
       await authState.refresh();
 
       if (!mounted) return;
@@ -74,16 +68,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       }
 
-      // GoRouter décidera de la destination.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Compte créé avec succès !'),
+        ),
+      );
+
+      // GoRouter redirigera vers la configuration des favoris
       context.go('/');
-
-    } catch (error, stackTrace) {
-      debugPrint('REGISTER ERROR: $error');
-      debugPrintStack(stackTrace: stackTrace);
-
+    } catch (error) {
       if (!mounted) return;
-
-      setState(() => isLoading = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -92,6 +86,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
@@ -177,12 +175,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   labelText: 'Confirmer le mot de passe',
                   prefixIcon: Icon(Icons.lock_outline),
                 ),
+
                 validator: (value) {
-                  if (value != passwordController.text) {
-                    return 'Les mots de passe ne correspondent pas.';
+                  if (value == null || value.isEmpty) {
+                    return 'Entre un mot de passe.';
                   }
+
+                  if (value.length < 8) {
+                    return 'Minimum 8 caractères.';
+                  }
+
+                  if (!RegExp(r'[0-9]').hasMatch(value)) {
+                    return 'Ajoute au moins un chiffre.';
+                  }
+
+                  if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
+                    return 'Ajoute au moins un caractère spécial.';
+                  }
+
                   return null;
                 },
+
               ),
 
               const SizedBox(height: 16),
@@ -216,4 +229,5 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
+
 
