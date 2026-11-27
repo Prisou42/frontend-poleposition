@@ -129,6 +129,15 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () => Navigator.pop(context),
           ),
 
+          ListTile(
+            leading: const Icon(Icons.star, color: Colors.amber),
+            title: const Text('Mes favoris'),
+            onTap: () {
+              Navigator.pop(context);
+              context.go('/favorites');
+            },
+          ),
+
           const Divider(),
 
           const Padding(

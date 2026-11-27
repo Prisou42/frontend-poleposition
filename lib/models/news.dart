@@ -1,10 +1,12 @@
 
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+import 'package:untitled/config/APIConfig.dart';
+import 'package:untitled/services/authService.dart';
 
 class News {
-  static const String baseUrl =
-      'https://poleposition-api.onrender.com/news';
+  static const String baseUrl = '${ApiConfig.baseUrl}/news';
 
   final String title;
   final String? image;
@@ -27,14 +29,50 @@ class News {
     );
   }
 
+  static final AuthService _authService = AuthService();
+
   static Future<List<News>> fetchNews() async {
-    final response = await http.get(
+    // Récupération du token
+    String? accessToken = await _authService.getAccessToken();
+
+    if (accessToken == null) {
+      throw Exception('Utilisateur non connecté.');
+    }
+
+    // Première requête
+    var response = await http.get(
       Uri.parse(baseUrl),
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+      },
     );
+
+    // Si le JWT a expiré, renouvellement automatique
+    if (response.statusCode == 401) {
+      final refreshed = await _authService.refreshToken();
+
+      if (!refreshed) {
+        throw Exception('Session expirée. Veuillez vous reconnecter.');
+      }
+
+      accessToken = await _authService.getAccessToken();
+
+      if (accessToken == null) {
+        throw Exception('Impossible de récupérer le nouveau token.');
+      }
+
+      // Nouvelle tentative
+      response = await http.get(
+        Uri.parse(baseUrl),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+    }
 
     if (response.statusCode != 200) {
       throw Exception(
-        'Erreur ${response.statusCode} lors du chargement des actualités',
+        'Erreur ${response.statusCode} lors du chargement des actualités.',
       );
     }
 
@@ -53,4 +91,5 @@ class News {
     }).toList();
   }
 }
+
 

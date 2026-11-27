@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 
 import 'package:untitled/models/drivers.dart';
 import 'package:untitled/screens/driverScreenStat.dart';
+import 'package:untitled/screens/favorites_page.dart';
 import 'package:untitled/screens/loginScreen.dart';
 import 'package:untitled/screens/registerScreen.dart';
 import 'package:untitled/screens/homeScreen.dart';
@@ -82,6 +83,24 @@ final GoRouter _router = GoRouter(
       path: '/favorites-setup',
       builder: (context, state) =>
       const FavoritesSetupScreen(),
+    ),
+GoRoute(
+path: '/drivers/:id/stats',
+builder: (context, state) => DriverCareerScreen(
+driverId: int.parse(state.pathParameters['id']!),
+),
+),
+
+    GoRoute(
+      path: '/teams/:id/stats',
+      builder: (context, state) => TeamCareerScreen(
+        teamId: int.parse(state.pathParameters['id']!),
+      ),
+    ),
+
+    GoRoute(
+      path: '/favorites',
+      builder: (context, state) => const FavoritesPage(),
     ),
 
     GoRoute(

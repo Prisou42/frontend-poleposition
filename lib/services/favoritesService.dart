@@ -135,4 +135,38 @@ class FavoritesService {
       throw Exception('Impossible de terminer la configuration.');
     }
   }
+  // Récupérer tous les pilotes disponibles
+  Future<List<Map<String, dynamic>>> getAllDrivers() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/drivers'),
+    ).timeout(const Duration(seconds: 30));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      return data
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    throw Exception('Impossible de récupérer la liste des pilotes.');
+  }
+
+// Récupérer toutes les écuries disponibles
+  Future<List<Map<String, dynamic>>> getAllTeams() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/teams'),
+    ).timeout(const Duration(seconds: 30));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      return data
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    throw Exception('Impossible de récupérer la liste des écuries.');
+  }
+
 }
