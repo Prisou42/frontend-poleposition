@@ -1,8 +1,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:untitled/services/raceResults1Service.dart';
+import 'package:untitled/widgets/race_results_widget.dart';
+import 'package:untitled/widgets/sprintQualifyingTab.dart';
+import 'package:untitled/widgets/sprintResultsTab.dart';
 
 import '../models/raceDetails.dart';
+import '../models/race_results.dart';
+import '../services/raceDetailsService.dart';
 import '../services/raceDetailsService.dart';
 import '../widgets/polePositionAppBar.dart';
 
@@ -23,10 +29,17 @@ class RaceDetailsScreen extends StatefulWidget {
 
 class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
   final RaceDetailsService service = RaceDetailsService();
+  final RaceResultsService resultsService = RaceResultsService();
 
   RaceDetails? race;
+
+  List<RaceResult> results = [];
+
   bool isLoading = true;
+  bool isResultsLoading = true;
+
   String? error;
+  String? resultsError;
 
   @override
   void initState() {
@@ -37,20 +50,37 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
   Future<void> loadRace() async {
     setState(() {
       isLoading = true;
+      isResultsLoading = true;
       error = null;
+      resultsError = null;
     });
 
     try {
-      final result = await service.getRaceDetails(
+      final raceDetails = await service.getRaceDetails(
         widget.season,
         widget.round,
       );
 
+      List<RaceResult> raceResults = [];
+      String? raceResultsError;
+
+      try {
+        raceResults = await resultsService.getRaceResults(
+          widget.season,
+          widget.round,
+        );
+      } catch (e) {
+        raceResultsError = e.toString();
+      }
+
       if (!mounted) return;
 
       setState(() {
-        race = result;
+        race = raceDetails;
+        results = raceResults;
+        resultsError = raceResultsError;
         isLoading = false;
+        isResultsLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
@@ -58,6 +88,7 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
       setState(() {
         error = e.toString();
         isLoading = false;
+        isResultsLoading = false;
       });
     }
   }
@@ -96,8 +127,12 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
         minute,
       );
 
-      final belgiumTime = circuitTime.toLocal();
+      final belgiumLocation = tz.getLocation('Europe/Brussels');
 
+      final belgiumTime = tz.TZDateTime.from(
+        circuitTime,
+        belgiumLocation,
+      );
       return 'Circuit : ${formatDate(circuitTime)} à '
           '${circuitTime.hour.toString().padLeft(2, '0')}:'
           '${circuitTime.minute.toString().padLeft(2, '0')}\n'
@@ -244,23 +279,20 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PolePositionAppBar(
-        title: 'Détails du Grand Prix',
-      ),
-      body: isLoading
-          ? const Center(
+  Widget buildResultsTab() {
+    if (isResultsLoading) {
+      return const Center(
         child: CircularProgressIndicator(),
-      )
-          : error != null
-          ? Center(
+      );
+    }
+
+    if (resultsError != null) {
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              error!,
+              resultsError!,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
@@ -270,8 +302,223 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
             ),
           ],
         ),
-      )
-          : buildContent(),
+      );
+    }
+
+    if (results.isEmpty) {
+      return const Center(
+        child: Text('Résultats non disponibles'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: loadRace,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'CLASSEMENT DE LA COURSE',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          ...results.map((result) {
+            return ListTile(
+              leading: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 25,
+                    child: Text(
+                      result.position?.toString() ?? '-',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  buildDriverFlag(result.flag),
+                ],
+              ),
+              title: Text(
+
+                ' ${result.firstName} ${result.lastName}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              subtitle: Text(
+                '${result.code ?? ''} • Départ : '
+                    '${result.gridPosition ?? '-'} • '
+                    ,
+              ),
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+              (result.gap != null &&
+                  RegExp(r'^\+(\d+)\s*tours?$').hasMatch(result.gap!) &&
+                  int.parse(
+                    RegExp(r'^\+(\d+)').firstMatch(result.gap!)!.group(1)!,
+                  ) > 7)
+                ? 'Abandon'
+                : result.gap ?? '-',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  @override
+
+  @override
+  Widget build(BuildContext context) {
+    final sprintWeekend = hasSprint;
+    final tabs = <Tab>[
+      const Tab(
+        icon: Icon(Icons.calendar_month),
+        text: 'Programme',
+      ),
+      const Tab(
+        icon: Icon(Icons.emoji_events),
+        text: 'Résultats',
+      ),
+      const Tab(
+        icon: Icon(Icons.timer),
+        text: 'Qualifs',
+      ),
+      if (sprintWeekend) ...[
+        const Tab(
+          icon: Icon(Icons.bolt),
+          text: 'Sprint',
+        ),
+        const Tab(
+          icon: Icon(Icons.timer_outlined),
+          text: 'Qualifs Sprint',
+        ),
+      ],
+    ];
+
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        appBar: PolePositionAppBar(
+          title: 'Détails du Grand Prix',
+        ),
+        body: isLoading
+            ? const Center(
+          child: CircularProgressIndicator(),
+        )
+            : error != null
+            ? Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                error!,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: loadRace,
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        )
+            : Column(
+          children: [
+            TabBar(
+              isScrollable: true,
+              tabs: [
+                const Tab(text: 'Programme'),
+                const Tab(text: 'Résultats'),
+                const Tab(text: 'Qualifs'),
+
+                if (sprintWeekend) ...[
+                  const Tab(text: 'Sprint'),
+                  const Tab(text: 'Qualifs Sprint'),
+                ],
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  buildContent(),
+                  buildResultsTab(),
+                  buildQualifyingTab(),
+
+                  if (sprintWeekend) ...[
+                    SprintResultsTab(
+                      season: widget.season,
+                      round: widget.round,
+                    ),
+                    SprintQualifyingTab(
+                      season: widget.season,
+                      round: widget.round,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  Widget buildQualifyingTab() {
+    return RaceResultsWidget(
+      season: widget.season,
+      round: widget.round,
+    );
+  }
+
+  bool get hasSprint {
+    return race?.sprintDate != null &&
+        race!.sprintDate!.isNotEmpty &&
+        race!.sprintDate != 'null';
+  }
+  Widget buildDriverFlag(String? flag) {
+    if (flag == null || flag.isEmpty) {
+      return const SizedBox(
+        width: 32,
+        height: 22,
+      );
+    }
+
+    final String flagUrl = flag.startsWith('http')
+        ? flag
+        : 'https://poleposition-api.onrender.com$flag';
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: Image.network(
+        flagUrl,
+        width: 32,
+        height: 22,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return const Icon(
+            Icons.flag,
+            size: 22,
+          );
+        },
+      ),
     );
   }
 }

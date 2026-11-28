@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/APIConfig.dart';
 
-class Teamservice {
+class TeamService {
   static Future<List<Map<String, dynamic>>> getTeams() async {
     final response = await http.get(
       Uri.parse('${ApiConfig.baseUrl}/api/teams'),

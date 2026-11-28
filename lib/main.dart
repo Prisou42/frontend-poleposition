@@ -17,6 +17,7 @@ import 'package:untitled/screens/teamScreenStat.dart';
 import 'package:untitled/screens/favoritesSetupScreen.dart';
 
 import 'package:untitled/services/authState.dart';
+import 'package:untitled/widgets/race_results_widget.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,6 +79,28 @@ final GoRouter _router = GoRouter(
       path: '/',
       builder: (context, state) => const HomeScreen(),
     ),
+    GoRoute(
+      path: '/race-results/:season/:round',
+      builder: (context, state) {
+        final season = int.parse(
+          state.pathParameters['season']!,
+        );
+
+        final round = int.parse(
+          state.pathParameters['round']!,
+        );
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Résultats des qualifications'),
+          ),
+          body: RaceResultsWidget(
+            season: season,
+            round: round,
+          ),
+        );
+      },
+    ),
 
     GoRoute(
       path: '/favorites-setup',
@@ -92,7 +115,7 @@ driverId: int.parse(state.pathParameters['id']!),
 ),
 
     GoRoute(
-      path: '/teams/:id/stats',
+      path: '/teams/:id/historic-stats',
       builder: (context, state) => TeamCareerScreen(
         teamId: int.parse(state.pathParameters['id']!),
       ),

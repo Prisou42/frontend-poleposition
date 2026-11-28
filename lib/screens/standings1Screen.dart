@@ -69,7 +69,10 @@ class _ConstructorsStandingsScreenState
       ),
       child: ListTile(
         onTap: () {
-          context.push('/teams/${team.id}/stats');
+          debugPrint('ÉCURIE : ${team.constructorName}');
+          debugPrint('ID TRANSMIS : ${team.teamId}');
+
+          context.push('/teams/${team.teamId}/historic-stats');
         },
         leading: SizedBox(
           width: 75,

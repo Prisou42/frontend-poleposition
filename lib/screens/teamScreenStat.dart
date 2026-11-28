@@ -120,6 +120,7 @@ class _TeamCareerScreenState extends State<TeamCareerScreen> {
     return '$baseUrl/${path.startsWith('/') ? path.substring(1) : path}';
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(

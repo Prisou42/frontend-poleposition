@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:untitled/screens/teamService.dart';
 
 import '../services/driverService.dart';
 import '../services/teamService.dart';
@@ -138,7 +137,7 @@ class _FavoritesSetupScreenState
   }
 
   Widget buildTeamCard(Map<String, dynamic> team) {
-    final int id = team['id'];
+    final int id = team['teamid'];
     final bool selected = selectedTeams.contains(id);
 
     final String? logo = team['logo']?.toString();
