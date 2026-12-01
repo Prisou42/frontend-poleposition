@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../services/sprintQualifyingService.dart';
 
 class SprintQualifyingTab extends StatefulWidget {
@@ -121,6 +122,13 @@ class _SprintQualifyingTabState
 
     return '$minutes:${remaining.toStringAsFixed(3).padLeft(6, '0')}';
   }
+  String formatGap(double? gap) {
+    if (gap == null) return '-';
+
+    if (gap == 0) return 'LEADER';
+
+    return '+${gap.toStringAsFixed(3)}';
+  }
 
 
 
@@ -150,31 +158,26 @@ class _SprintQualifyingTabState
     );
   }
 
+
   Widget buildDriver(dynamic driver, int position) {
     final firstName = driver['first_name'] ?? '';
     final lastName = driver['last_name'] ?? '';
-
     final code = driver['code'] ?? '';
 
     final time = getSessionTime(driver);
     final gap = getSessionGap(driver);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
         horizontal: 12,
-        vertical: 12,
+        vertical: 4,
       ),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.grey.withValues(alpha: 0.2),
-          ),
-        ),
-      ),
-      child: Row(
+
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 28,
+            width: 24,
             child: Text(
               '$position',
               style: const TextStyle(
@@ -183,50 +186,44 @@ class _SprintQualifyingTabState
               ),
             ),
           ),
-
           buildFlag(driver['flag']?.toString()),
-
-          const SizedBox(width: 10),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$firstName $lastName',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                Text(
-                  code,
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatTime(time),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-
-            ],
-          ),
         ],
       ),
+
+      title: Text(
+        '$firstName $lastName',
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+
+      subtitle: Text(
+        code,
+        style: const TextStyle(
+          color: Colors.grey,
+          fontSize: 12,
+        ),
+      ),
+
+      trailing: Text(
+        position == 1
+            ? formatTime(time)
+            : formatGap(gap),
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+
+      onTap: () {
+        final driverId = driver['id'];
+
+        if (driverId == null) return;
+
+        context.push('/drivers/$driverId/stats');
+      },
     );
   }
+
 
   @override
   Widget build(BuildContext context) {

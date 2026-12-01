@@ -92,6 +92,7 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
           ),
         ),
       ),
+
       child: Column(
         children: [
           Row(
@@ -122,7 +123,7 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
                       ),
                     ),
                     Text(
-                      '${driver['code'] ?? ''} · ${driver['constructor_name'] ?? ''}',
+                      ' ${driver['constructor_name'] ?? ''}',
                       style: const TextStyle(
                         color: Colors.grey,
                         fontSize: 12,
@@ -154,18 +155,15 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
           Row(
             children: [
 
-              Expanded(
-                child: Text(
-                  'Tours : ${driver['laps'] ?? '-'}',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
+
 
 
             ],
           ),
+
         ],
       ),
+
     );
   }
 
