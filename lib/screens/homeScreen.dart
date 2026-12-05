@@ -1,4 +1,4 @@
-
+import '../widgets/banner_ad_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:untitled/services/authState.dart';
@@ -299,19 +299,24 @@ ListTile(
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: _buildDrawer(),
+    
+return Scaffold(
+  drawer: _buildDrawer(),
 
-      appBar: AppBar(
-        title: const Text('PolePosition'),
-        
-      ),
+  appBar: AppBar(
+    title: const Text('PolePosition'),
+  ),
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: _buildBody(),
-      ),
-    );
+  body: Padding(
+    padding: const EdgeInsets.all(16),
+    child: _buildBody(),
+  ),
+
+  bottomNavigationBar: const SafeArea(
+    child: BannerAdWidget(),
+  ),
+);
+;
   }
 }
 

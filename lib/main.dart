@@ -1,9 +1,11 @@
+
 import 'package:untitled/screens/settingsScreen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'dart:async';
 import 'package:app_links/app_links.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:untitled/screens/forgotPasswordScreen.dart';
 
 import 'package:untitled/models/drivers.dart';
@@ -26,8 +28,13 @@ import 'package:untitled/widgets/race_results_widget.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Initialisation des fuseaux horaires
   tzdata.initializeTimeZones();
 
+  // Initialisation de Google AdMob
+  await MobileAds.instance.initialize();
+
+  // Initialisation de l'authentification
   await authState.initialize();
 
   runApp(const MyApp());
@@ -40,16 +47,14 @@ final GoRouter _router = GoRouter(
   redirect: (context, state) {
     // Attendre la vérification de l'authentification
     if (authState.isLoading) {
-      
       return null;
     }
-      // Autoriser la réinitialisation sans connexion
-  // Autoriser les écrans de récupération sans connexion
-if (state.matchedLocation == '/forgot-password' ||
-    state.matchedLocation == '/reset-password') {
-  return null;
-}
-    
+
+    // Autoriser les écrans de récupération sans connexion
+    if (state.matchedLocation == '/forgot-password' ||
+        state.matchedLocation == '/reset-password') {
+      return null;
+    }
 
     final loggedIn = authState.isAuthenticated;
     final setupCompleted = authState.favoritesSetupCompleted;
@@ -91,6 +96,7 @@ if (state.matchedLocation == '/forgot-password' ||
       path: '/',
       builder: (context, state) => const HomeScreen(),
     ),
+
     GoRoute(
       path: '/race-results/:season/:round',
       builder: (context, state) {
@@ -117,14 +123,15 @@ if (state.matchedLocation == '/forgot-password' ||
     GoRoute(
       path: '/favorites-setup',
       builder: (context, state) =>
-      const FavoritesSetupScreen(),
+          const FavoritesSetupScreen(),
     ),
-GoRoute(
-path: '/drivers/:id/stats',
-builder: (context, state) => DriverCareerScreen(
-driverId: int.parse(state.pathParameters['id']!),
-),
-),
+
+    GoRoute(
+      path: '/drivers/:id/stats',
+      builder: (context, state) => DriverCareerScreen(
+        driverId: int.parse(state.pathParameters['id']!),
+      ),
+    ),
 
     GoRoute(
       path: '/teams/:id/historic-stats',
@@ -134,19 +141,20 @@ driverId: int.parse(state.pathParameters['id']!),
     ),
 
     GoRoute(
-  path: '/forgot-password',
-  builder: (context, state) =>
-      const ForgotPasswordScreen(),
-),
+      path: '/forgot-password',
+      builder: (context, state) =>
+          const ForgotPasswordScreen(),
+    ),
 
     GoRoute(
       path: '/favorites',
       builder: (context, state) => const FavoritesPage(),
     ),
+
     GoRoute(
-  path: '/settings',
-  builder: (context, state) => const SettingsScreen(),
-),
+      path: '/settings',
+      builder: (context, state) => const SettingsScreen(),
+    ),
 
     GoRoute(
       path: '/races',
@@ -162,25 +170,26 @@ driverId: int.parse(state.pathParameters['id']!),
       path: '/register',
       builder: (context, state) => const RegisterScreen(),
     ),
-    GoRoute(
-  path: '/reset-password',
-  builder: (context, state) {
-    final token = state.uri.queryParameters['token'] ?? '';
 
-    return ResetPasswordScreen(token: token);
-  },
-),
+    GoRoute(
+      path: '/reset-password',
+      builder: (context, state) {
+        final token = state.uri.queryParameters['token'] ?? '';
+
+        return ResetPasswordScreen(token: token);
+      },
+    ),
 
     GoRoute(
       path: '/drivers-standings',
       builder: (context, state) =>
-      const DriversStandingsScreen(),
+          const DriversStandingsScreen(),
     ),
 
     GoRoute(
       path: '/constructors-standings',
       builder: (context, state) =>
-      const ConstructorsStandingsScreen(),
+          const ConstructorsStandingsScreen(),
     ),
 
     GoRoute(
@@ -202,7 +211,6 @@ driverId: int.parse(state.pathParameters['id']!),
     ),
   ],
 );
-
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -282,7 +290,6 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
-
 class SectionPlaceholder extends StatelessWidget {
   final String title;
 
@@ -307,5 +314,3 @@ class SectionPlaceholder extends StatelessWidget {
     );
   }
 }
-
-
