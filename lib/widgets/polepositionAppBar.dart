@@ -6,10 +6,12 @@ import '../services/authState.dart';
 class PolePositionAppBar extends StatelessWidget
     implements PreferredSizeWidget {
   final String title;
+  final bool showBackButton;
 
   const PolePositionAppBar({
     super.key,
     required this.title,
+    this.showBackButton = false,
   });
 
   @override
@@ -18,17 +20,29 @@ class PolePositionAppBar extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      automaticallyImplyLeading: false,
       title: Text(title),
       backgroundColor: Colors.red,
       foregroundColor: Colors.white,
-      actions: [
-        Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.menu),
-            onPressed: () => Scaffold.of(context).openEndDrawer(),
-          ),
-        ),
-      ],
+      leading: showBackButton
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () {
+                context.go('/');
+              },
+            )
+          : null,
+      actions: showBackButton
+          ? null
+          : [
+              Builder(
+                builder: (context) => IconButton(
+                  icon: const Icon(Icons.menu),
+                  onPressed: () =>
+                      Scaffold.of(context).openEndDrawer(),
+                ),
+              ),
+            ],
     );
   }
 }
@@ -65,7 +79,6 @@ class PolePositionDrawer extends StatelessWidget {
               ],
             ),
           ),
-
           ListTile(
             leading: const Icon(Icons.article),
             title: const Text('Actualités'),
@@ -74,7 +87,6 @@ class PolePositionDrawer extends StatelessWidget {
               context.go('/');
             },
           ),
-
           ListTile(
             leading: const Icon(Icons.star, color: Colors.amber),
             title: const Text('Mes favoris'),
@@ -83,9 +95,7 @@ class PolePositionDrawer extends StatelessWidget {
               context.go('/favorites');
             },
           ),
-
           const Divider(),
-
           const ListTile(
             title: Text(
               'CHAMPIONNATS',
@@ -95,7 +105,6 @@ class PolePositionDrawer extends StatelessWidget {
               ),
             ),
           ),
-
           ListTile(
             leading: const Icon(Icons.groups),
             title: const Text('Classement pilotes'),
@@ -104,7 +113,6 @@ class PolePositionDrawer extends StatelessWidget {
               context.go('/drivers-standings');
             },
           ),
-
           ListTile(
             leading: const Icon(Icons.groups),
             title: const Text('Classement constructeurs'),
@@ -113,9 +121,7 @@ class PolePositionDrawer extends StatelessWidget {
               context.go('/constructors-standings');
             },
           ),
-
           const Divider(),
-
           const ListTile(
             title: Text(
               'FORMULE 1',
@@ -125,7 +131,6 @@ class PolePositionDrawer extends StatelessWidget {
               ),
             ),
           ),
-
           ListTile(
             leading: const Icon(Icons.calendar_month),
             title: const Text('Calendrier'),
@@ -134,9 +139,7 @@ class PolePositionDrawer extends StatelessWidget {
               context.go('/races');
             },
           ),
-
           const Divider(),
-
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
             title: const Text('Déconnexion'),

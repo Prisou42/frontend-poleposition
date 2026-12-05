@@ -227,13 +227,9 @@ ListTile(
   leading: const Icon(Icons.logout, color: Colors.red),
   title: const Text('Déconnexion'),
   onTap: isLoggingOut ? null : handleLogout,
-),
+)
 
-          ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Déconnexion'),
-            onTap: isLoggingOut ? null : handleLogout,
-          ),
+         
         ],
       ),
     );
