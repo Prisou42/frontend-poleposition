@@ -42,6 +42,8 @@ class _FavoritesSetupScreenState
         DriverService.getDrivers(),
         TeamService.getTeams(),
       ]);
+      debugPrint('PREMIER PILOTE : ${results[0].isNotEmpty ? results[0].first : "Aucun"}');
+      debugPrint('PREMIERE ECURIE : ${results[1].isNotEmpty ? results[1].first : "Aucune"}');
 
       if (!mounted) return;
 
@@ -137,8 +139,14 @@ class _FavoritesSetupScreenState
   }
 
   Widget buildTeamCard(Map<String, dynamic> team) {
-    final int id = team['teamid'];
-    final bool selected = selectedTeams.contains(id);
+final int? id = int.tryParse(
+  team['teamid']?.toString() ?? '',
+);
+
+if (id == null) {
+  debugPrint('TEAM ID MANQUANT : $team');
+  return const SizedBox.shrink();
+}    final bool selected = selectedTeams.contains(id);
 
     final String? logo = team['logo']?.toString();
 

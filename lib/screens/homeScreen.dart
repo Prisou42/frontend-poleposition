@@ -296,13 +296,7 @@ Future<void> _loadFilms() async {
 
       appBar: AppBar(
         title: const Text('PolePosition'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser',
-            icon: const Icon(Icons.refresh),
-            onPressed: isLoading ? null : _initFilms,
-          ),
-        ],
+        
       ),
 
       body: Padding(
