@@ -21,31 +21,50 @@ class _HomeScreenState extends State<HomeScreen> {
   String? errorMessage;
 
   Future<void> _initFilms() async {
+  setState(() {
+    isLoading = true;
+    errorMessage = null;
+  });
+
+  await _loadFilms();
+}
+
+Future<void> _refreshFilms() async {
+  await _loadFilms();
+
+  if (!mounted) return;
+
+  if (errorMessage != null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Impossible d’actualiser les actualités.'),
+      ),
+    );
+  }
+}
+
+Future<void> _loadFilms() async {
+  try {
+    final response = await News.fetchNews();
+
+    if (!mounted) return;
+
     setState(() {
-      isLoading = true;
+      films = response;
+      isLoading = false;
       errorMessage = null;
     });
+  } catch (error) {
+    if (!mounted) return;
 
-    try {
-      final response = await News.fetchNews();
+    setState(() {
+      errorMessage = error.toString();
+      isLoading = false;
+    });
 
-      if (!mounted) return;
-
-      setState(() {
-        films = response;
-        isLoading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        errorMessage = error.toString();
-        isLoading = false;
-      });
-
-      debugPrint('NEWS ERROR: $error');
-    }
+    debugPrint('NEWS ERROR: $error');
   }
+}
 
   @override
   void initState() {
@@ -230,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: _initFilms,
+              onPressed: isLoading ? null : _refreshFilms,
               child: const Text('Réessayer'),
             ),
           ],
@@ -239,13 +258,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (films.isEmpty) {
-      return const Center(
-        child: Text('Aucune actualité disponible.'),
-      );
-    }
+  return RefreshIndicator(
+    onRefresh: _refreshFilms,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: const [
+        SizedBox(
+          height: 300,
+          child: Center(
+            child: Text('Aucune actualité disponible.'),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
     return RefreshIndicator(
-      onRefresh: _initFilms,
+      onRefresh: _refreshFilms,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: films.length,
