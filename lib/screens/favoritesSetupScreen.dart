@@ -44,6 +44,12 @@ class _FavoritesSetupScreenState
       ]);
       debugPrint('PREMIER PILOTE : ${results[0].isNotEmpty ? results[0].first : "Aucun"}');
       debugPrint('PREMIERE ECURIE : ${results[1].isNotEmpty ? results[1].first : "Aucune"}');
+      debugPrint('NOMBRE DE PILOTES : ${results[0].length}');
+      debugPrint('NOMBRE D\'ECURIES : ${results[1].length}');
+
+      if (results[1].isNotEmpty) {
+          debugPrint('PREMIERE ECURIE : ${results[1].first}');
+}
 
       if (!mounted) return;
 
@@ -138,15 +144,17 @@ class _FavoritesSetupScreenState
     );
   }
 
-  Widget buildTeamCard(Map<String, dynamic> team) {
-final int? id = int.tryParse(
-  team['teamid']?.toString() ?? '',
-);
+ Widget buildTeamCard(Map<String, dynamic> team) {
+  final int? id = int.tryParse(
+    (team['id'] ?? team['teamid'])?.toString() ?? '',
+  );
 
-if (id == null) {
-  debugPrint('TEAM ID MANQUANT : $team');
-  return const SizedBox.shrink();
-}    final bool selected = selectedTeams.contains(id);
+  if (id == null) {
+    debugPrint('IDENTIFIANT ECURIE MANQUANT : $team');
+    return const SizedBox.shrink();
+  }
+
+  final bool selected = selectedTeams.contains(id);
 
     final String? logo = team['logo']?.toString();
 

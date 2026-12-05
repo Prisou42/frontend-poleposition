@@ -137,11 +137,7 @@ class _ConstructorsStandingsScreenState
         children: [
           Align(
             alignment: Alignment.centerRight,
-            child: IconButton(
-              onPressed: isLoading ? null : loadStandings,
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Actualiser',
-            ),
+           
           ),
           Expanded(
             child: isLoading

@@ -209,11 +209,7 @@ Future<void> _loadFilms() async {
                 context.go('/races');
               }          ),
 
-          ListTile(
-            leading: const Icon(Icons.flag),
-            title: const Text('Résultats des courses'),
-            onTap: () => openSection('Résultats des courses'),
-          ),
+         
 
           const Divider(),
 

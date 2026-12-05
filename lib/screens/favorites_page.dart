@@ -199,8 +199,7 @@ class _FavoritesPageState extends State<FavoritesPage>
         ? _favoritesService.getAllDrivers()
         : _favoritesService.getAllTeams();
 
-    final searchController = TextEditingController();
-
+    String searchQuery = '';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -230,19 +229,20 @@ class _FavoritesPageState extends State<FavoritesPage>
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                       ),
-                      child: TextField(
-                        controller: searchController,
-                        decoration: InputDecoration(
-                          hintText: isDriver
-                              ? 'Rechercher un pilote...'
-                              : 'Rechercher une écurie...',
-                          prefixIcon: const Icon(Icons.search),
-                          border: const OutlineInputBorder(),
-                        ),
-                        onChanged: (_) {
-                          updateDialog(() {});
-                        },
-                      ),
+                      child:TextField(
+  decoration: InputDecoration(
+    hintText: isDriver
+        ? 'Rechercher un pilote...'
+        : 'Rechercher une écurie...',
+    prefixIcon: const Icon(Icons.search),
+    border: const OutlineInputBorder(),
+  ),
+  onChanged: (value) {
+    searchQuery = value;
+
+    updateDialog(() {});
+  },
+),
                     ),
 
                     const SizedBox(height: 12),
@@ -274,9 +274,7 @@ class _FavoritesPageState extends State<FavoritesPage>
 
                           final catalog = snapshot.data ?? [];
 
-                          final query = searchController.text
-                              .trim()
-                              .toLowerCase();
+                          final query = searchQuery.trim().toLowerCase();
 
                           final filtered = catalog.where((item) {
                             final name = isDriver
@@ -390,7 +388,6 @@ class _FavoritesPageState extends State<FavoritesPage>
       },
     );
 
-    searchController.dispose();
   }
 
   // Supprimer un pilote des favoris
