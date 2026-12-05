@@ -131,23 +131,7 @@ class _RacesScreenState extends State<RacesScreen> {
 
                       const SizedBox(height: 5),
 
-                      TextButton.icon(
-                        onPressed: () {
-                          context.push(
-                            '/race-results/${race.season}/${race.round}',
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.timer_outlined,
-                          size: 16,
-                        ),
-                        label: const Text('Résultats des qualifications'),
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          alignment: Alignment.centerLeft,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
+                      
 
                       ],
                     ),

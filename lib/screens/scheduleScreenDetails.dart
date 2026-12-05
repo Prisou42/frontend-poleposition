@@ -353,8 +353,8 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
                 ),
               ),
               subtitle: Text(
-                '${result.code ?? ''} • Départ : '
-                    '${result.gridPosition ?? '-'} • '
+                '${result.code ?? ''} '
+                    
                     ,
               ),
               trailing: Column(
