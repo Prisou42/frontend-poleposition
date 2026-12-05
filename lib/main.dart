@@ -1,4 +1,4 @@
-
+import 'package:untitled/screens/settingsScreen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -143,6 +143,10 @@ driverId: int.parse(state.pathParameters['id']!),
       path: '/favorites',
       builder: (context, state) => const FavoritesPage(),
     ),
+    GoRoute(
+  path: '/settings',
+  builder: (context, state) => const SettingsScreen(),
+),
 
     GoRoute(
       path: '/races',
