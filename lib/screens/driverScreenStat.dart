@@ -124,9 +124,11 @@ class _DriverCareerScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PolePositionAppBar(
-        title: 'STATISTIQUES DE CARRIÈRE',
-      ),
+  drawer: const PolePositionDrawer(),
+
+  appBar: const PolePositionAppBar(
+    title: 'STATISTIQUES DE CARRIÈRE',
+  ),
       body: isLoading
           ? const Center(
         child: CircularProgressIndicator(),
