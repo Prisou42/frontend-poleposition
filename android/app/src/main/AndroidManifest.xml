@@ -36,6 +36,16 @@
                     android:host="verify-email" />
             </intent-filter>
 
+            <!-- Réinitialisation du mot de passe -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="poleposition"
+                    android:host="reset-password" />
+</intent-filter>
+
         </activity>
 
         <meta-data

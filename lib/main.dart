@@ -2,6 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
+import 'dart:async';
+import 'package:app_links/app_links.dart';
+import 'package:untitled/screens/forgotPasswordScreen.dart';
 
 import 'package:untitled/models/drivers.dart';
 import 'package:untitled/screens/driverScreenStat.dart';
@@ -15,6 +18,7 @@ import 'package:untitled/screens/standings1Screen.dart';
 import 'package:untitled/screens/standingsScreen.dart';
 import 'package:untitled/screens/teamScreenStat.dart';
 import 'package:untitled/screens/favoritesSetupScreen.dart';
+import 'package:untitled/screens/resetPasswordScreen.dart';
 
 import 'package:untitled/services/authState.dart';
 import 'package:untitled/widgets/race_results_widget.dart';
@@ -36,8 +40,16 @@ final GoRouter _router = GoRouter(
   redirect: (context, state) {
     // Attendre la vérification de l'authentification
     if (authState.isLoading) {
+      
       return null;
     }
+      // Autoriser la réinitialisation sans connexion
+  // Autoriser les écrans de récupération sans connexion
+if (state.matchedLocation == '/forgot-password' ||
+    state.matchedLocation == '/reset-password') {
+  return null;
+}
+    
 
     final loggedIn = authState.isAuthenticated;
     final setupCompleted = authState.favoritesSetupCompleted;
@@ -122,6 +134,12 @@ driverId: int.parse(state.pathParameters['id']!),
     ),
 
     GoRoute(
+  path: '/forgot-password',
+  builder: (context, state) =>
+      const ForgotPasswordScreen(),
+),
+
+    GoRoute(
       path: '/favorites',
       builder: (context, state) => const FavoritesPage(),
     ),
@@ -140,6 +158,14 @@ driverId: int.parse(state.pathParameters['id']!),
       path: '/register',
       builder: (context, state) => const RegisterScreen(),
     ),
+    GoRoute(
+  path: '/reset-password',
+  builder: (context, state) {
+    final token = state.uri.queryParameters['token'] ?? '';
+
+    return ResetPasswordScreen(token: token);
+  },
+),
 
     GoRoute(
       path: '/drivers-standings',
@@ -173,8 +199,68 @@ driverId: int.parse(state.pathParameters['id']!),
   ],
 );
 
-class MyApp extends StatelessWidget {
+
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final AppLinks _appLinks = AppLinks();
+
+  StreamSubscription<Uri>? _linkSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Écouter les liens entrants, y compris au démarrage
+    _linkSubscription = _appLinks.uriLinkStream.listen(
+      _handleIncomingLink,
+      onError: (error) {
+        debugPrint('APP LINK ERROR: $error');
+      },
+    );
+  }
+
+  void _handleIncomingLink(Uri uri) {
+    debugPrint('APP LINK RECEIVED: $uri');
+
+    // Vérifier qu'il s'agit du lien de réinitialisation
+    if (uri.scheme != 'poleposition' ||
+        uri.host != 'reset-password') {
+      return;
+    }
+
+    final token = uri.queryParameters['token'];
+
+    if (token == null || token.isEmpty) {
+      debugPrint('RESET PASSWORD: Token manquant');
+      return;
+    }
+
+    // Ouvrir l'écran de réinitialisation
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final resetUri = Uri(
+        path: '/reset-password',
+        queryParameters: {
+          'token': token,
+        },
+      );
+
+      _router.go(resetUri.toString());
+    });
+  }
+
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +277,7 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
 
 class SectionPlaceholder extends StatelessWidget {
   final String title;

@@ -73,8 +73,24 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 30),
 
               MyForm(
-                onLogin: handleLogin,
-              ),
+  onLogin: handleLogin,
+),
+
+const SizedBox(height: 8),
+
+Align(
+  alignment: Alignment.centerRight,
+  child: TextButton(
+    onPressed: () {
+      context.go('/forgot-password');
+    },
+    child: const Text(
+      'Mot de passe oublié ?',
+    ),
+  ),
+),
+
+const SizedBox(height: 12),
 
               const SizedBox(height: 20),
 

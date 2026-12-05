@@ -294,6 +294,63 @@ class AuthService {
     return Map<String, dynamic>.from(data['user']);
   }
 
+  // ----------------------------------
+// REINITIALISATION DU MOT DE PASSE
+// ----------------------------------
+
+Future<void> resetPassword({
+  required String token,
+  required String newPassword,
+}) async {
+  final response = await http.post(
+    Uri.parse('$baseUrl/auth/reset-password'),
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode({
+      'token': token,
+      'new_password': newPassword,
+    }),
+  );
+
+  final responseData = _decodeResponse(response);
+
+  if (response.statusCode != 200) {
+    throw Exception(
+      responseData['message'] ??
+          'Impossible de réinitialiser le mot de passe.',
+    );
+  }
+}
+
+
+
+  // ----------------------------------
+  // MOT DE PASSE OUBLIE
+  // ----------------------------------
+
+  Future<void> forgotPassword(String email) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/forgot-password'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'email': email.trim(),
+      }),
+    );
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        responseData['message'] ??
+            'Impossible d’envoyer le lien de réinitialisation.',
+      );
+    }
+  }
+
+
 
 
   // ----------------------------------
