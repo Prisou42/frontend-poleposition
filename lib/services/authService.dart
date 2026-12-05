@@ -220,6 +220,98 @@ class AuthService {
     );
   }
 
+    // ----------------------------------
+  // MODIFICATION DU NOM D'UTILISATEUR
+  // ----------------------------------
+
+  Future<Map<String, dynamic>> updateUsername(
+      String username,
+      ) async {
+    final responseData = await _authenticatedPatch(
+      '/auth/username',
+      {
+        'username': username.trim(),
+      },
+    );
+
+    return Map<String, dynamic>.from(
+      responseData['data'],
+    );
+  }
+
+  // ----------------------------------
+  // MODIFICATION DU MOT DE PASSE
+  // ----------------------------------
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _authenticatedPatch(
+      '/auth/change-password',
+      {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
+
+  // ----------------------------------
+  // REQUÊTE PATCH AUTHENTIFIÉE
+  // ----------------------------------
+
+  Future<Map<String, dynamic>> _authenticatedPatch(
+      String endpoint,
+      Map<String, dynamic> body,
+      ) async {
+    String? accessToken = await getAccessToken();
+
+    if (accessToken == null) {
+      throw Exception('Utilisateur non connecté.');
+    }
+
+    Future<http.Response> sendRequest(String token) {
+      return http.patch(
+        Uri.parse('$baseUrl$endpoint'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+    }
+
+    var response = await sendRequest(accessToken);
+
+    // Renouvellement automatique si le JWT a expiré.
+    if (response.statusCode == 401) {
+      final refreshed = await refreshToken();
+
+      if (!refreshed) {
+        throw Exception('Session expirée.');
+      }
+
+      accessToken = await getAccessToken();
+
+      if (accessToken == null) {
+        throw Exception('Session expirée.');
+      }
+
+      response = await sendRequest(accessToken);
+    }
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        responseData['message'] ??
+            'Impossible de modifier les informations.',
+      );
+    }
+
+    return responseData;
+  }
+
   // ----------------------------------
   // DECONNEXION SERVEUR
   // ----------------------------------
