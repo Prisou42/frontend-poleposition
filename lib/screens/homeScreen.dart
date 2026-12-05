@@ -212,6 +212,22 @@ Future<void> _loadFilms() async {
          
 
           const Divider(),
+          
+
+ListTile(
+  leading: const Icon(Icons.settings),
+  title: const Text('Paramètres'),
+  onTap: () {
+    Navigator.pop(context);
+    context.push('/settings');
+  },
+),
+
+ListTile(
+  leading: const Icon(Icons.logout, color: Colors.red),
+  title: const Text('Déconnexion'),
+  onTap: isLoggingOut ? null : handleLogout,
+),
 
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
