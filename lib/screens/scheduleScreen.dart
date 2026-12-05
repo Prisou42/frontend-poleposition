@@ -149,9 +149,10 @@ class _RacesScreenState extends State<RacesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PolePositionAppBar(
-        title: 'Calendrier F1 2026',
-      ),
+  drawer: const PolePositionDrawer(),
+  appBar: const PolePositionAppBar(
+    title: 'Calendrier F1 2026',
+  ),
       body: Column(
         children: [
           Align(

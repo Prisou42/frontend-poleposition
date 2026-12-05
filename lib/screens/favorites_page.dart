@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../widgets/polePositionAppBar.dart';
 
 import '../config/APIConfig.dart';
 import '../services/favoritesService.dart';
@@ -683,34 +684,38 @@ class _FavoritesPageState extends State<FavoritesPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            context.go('/');
-          },
-        ),
-        title: const Text('Mes favoris'),
-        actions: [
-          IconButton(
-            onPressed: _openAddDialog,
-            icon: const Icon(Icons.add),
-            tooltip: 'Ajouter un favori',
-          ),
-          IconButton(
-            onPressed: () => _loadFavorites(),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualiser',
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: 'Pilotes (${_drivers.length})'),
-            Tab(text: 'Écuries (${_teams.length})'),
-          ],
-        ),
+  drawer: const PolePositionDrawer(),
+
+  appBar: AppBar(
+    leading: Builder(
+      builder: (context) => IconButton(
+        icon: const Icon(Icons.menu),
+        onPressed: () {
+          Scaffold.of(context).openDrawer();
+        },
       ),
+    ),
+    title: const Text('Mes favoris'),
+    actions: [
+      IconButton(
+        onPressed: _openAddDialog,
+        icon: const Icon(Icons.add),
+        tooltip: 'Ajouter un favori',
+      ),
+      IconButton(
+        onPressed: () => _loadFavorites(),
+        icon: const Icon(Icons.refresh),
+        tooltip: 'Actualiser',
+      ),
+    ],
+    bottom: TabBar(
+      controller: _tabController,
+      tabs: [
+        Tab(text: 'Pilotes (${_drivers.length})'),
+        Tab(text: 'Écuries (${_teams.length})'),
+      ],
+    ),
+  ),
       body: _loading
           ? const Center(
         child: CircularProgressIndicator(),

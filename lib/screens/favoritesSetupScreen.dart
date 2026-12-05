@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
+import '../widgets/polePositionAppBar.dart';
 import '../services/driverService.dart';
 import '../services/teamService.dart';
 import '../services/favoritesService.dart' ;
@@ -206,10 +206,20 @@ class _FavoritesSetupScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Personnalise PolePosition'),
-        automaticallyImplyLeading: false,
+  drawer: const PolePositionDrawer(),
+
+  appBar: AppBar(
+    title: const Text('Personnalise PolePosition'),
+    automaticallyImplyLeading: false,
+    leading: Builder(
+      builder: (context) => IconButton(
+        icon: const Icon(Icons.menu),
+        onPressed: () {
+          Scaffold.of(context).openDrawer();
+        },
       ),
+    ),
+  ),
 
       body: isLoading
           ? const Center(child: CircularProgressIndicator())

@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../widgets/polePositionAppBar.dart';
 
 import '../services/authService.dart';
 import '../services/authState.dart';
@@ -213,9 +214,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Paramètres'),
-      ),
+  drawer: const PolePositionDrawer(),
+
+  appBar: const PolePositionAppBar(
+    title: 'Paramètres',
+  ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(

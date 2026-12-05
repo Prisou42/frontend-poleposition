@@ -417,9 +417,10 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
     return DefaultTabController(
       length: tabs.length,
       child: Scaffold(
-        appBar: PolePositionAppBar(
-          title: 'Détails du Grand Prix',
-        ),
+  drawer: const PolePositionDrawer(),
+  appBar: const PolePositionAppBar(
+    title: 'Détails du Grand Prix',
+  ),
         body: isLoading
             ? const Center(
           child: CircularProgressIndicator(),
