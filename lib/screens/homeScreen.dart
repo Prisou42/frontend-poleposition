@@ -282,19 +282,34 @@ ListTile(
   );
 }
 
-    return RefreshIndicator(
-      onRefresh: _refreshFilms,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: films.length,
-        itemBuilder: (context, index) {
-          return NewsRow(news: films[index]);
-        },
-        separatorBuilder: (context, index) {
-          return const Divider();
-        },
-      ),
-    );
+    
+return RefreshIndicator(
+  onRefresh: _refreshFilms,
+  child: ListView.builder(
+    physics: const AlwaysScrollableScrollPhysics(),
+    itemCount: films.length + (films.length ~/ 6),
+    itemBuilder: (context, index) {
+      // Une bannière après chaque groupe de 6 actualités
+      if ((index + 1) % 7 == 0) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: BannerAdWidget(),
+        );
+      }
+
+      final newsIndex = index - (index ~/ 7);
+
+      return Column(
+        children: [
+          NewsRow(news: films[newsIndex]),
+          if (newsIndex < films.length - 1)
+            const Divider(),
+        ],
+      );
+    },
+  ),
+);
+
   }
 
   @override
