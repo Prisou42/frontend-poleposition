@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "227420327917",
+    "project_id": "poleposition-df989",
+    "storage_bucket": "poleposition-df989.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:227420327917:android:ab3b262014d57125c2e1e4",
+        "android_client_info": {
+          "package_name": "com.poleposition.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHV0WW3-EvVd2E58ijeuCTNyB38JUn5tw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
