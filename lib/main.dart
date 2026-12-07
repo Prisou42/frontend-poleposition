@@ -24,17 +24,17 @@ import 'package:untitled/screens/resetPasswordScreen.dart';
 
 import 'package:untitled/services/authState.dart';
 import 'package:untitled/widgets/race_results_widget.dart';
-
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialisation des fuseaux horaires
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   tzdata.initializeTimeZones();
 
-  // Initialisation de Google AdMob
-  await MobileAds.instance.initialize();
-
-  // Initialisation de l'authentification
   await authState.initialize();
 
   runApp(const MyApp());
