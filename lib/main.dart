@@ -21,7 +21,8 @@ import 'package:untitled/screens/standingsScreen.dart';
 import 'package:untitled/screens/teamScreenStat.dart';
 import 'package:untitled/screens/favoritesSetupScreen.dart';
 import 'package:untitled/screens/resetPasswordScreen.dart';
-
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:untitled/services/notificationService.dart';
 import 'package:untitled/services/authState.dart';
 import 'package:untitled/widgets/race_results_widget.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -32,6 +33,12 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  FirebaseMessaging.onBackgroundMessage(
+    firebaseMessagingBackgroundHandler,
+  );
+
+  await NotificationService.initialize();
 
   tzdata.initializeTimeZones();
 
