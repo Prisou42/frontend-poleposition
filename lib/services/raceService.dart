@@ -33,14 +33,18 @@ class RacesService {
     return races;
   }
 
-  static String imageUrl(String path) {
-    if (path.isEmpty) return '';
+ static String imageUrl(String path) {
+  if (path.isEmpty) return '';
 
-    if (path.startsWith('http://') ||
-        path.startsWith('https://')) {
-      return path;
-    }
-
-    return '$baseUrl${path.startsWith('/') ? '' : '/'}$path';
+  if (path.startsWith('http://') ||
+      path.startsWith('https://')) {
+    return path;
   }
+
+  final url =
+      '$baseUrl${path.startsWith('/') ? '' : '/'}$path';
+
+  // Nouvelle version pour forcer le renouvellement du cache.
+  return '$url?v=20261219';
+}
 }
