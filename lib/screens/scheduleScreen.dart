@@ -101,17 +101,21 @@ class _RacesScreenState extends State<RacesScreen> {
                 height: 155,
                 width: double.infinity,
                 child: Image.network(
-                  imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) {
-                    return const Center(
-                      child: Icon(
-                        Icons.flag,
-                        size: 45,
-                      ),
-                    );
-                  },
-                ),
+  imageUrl,
+  fit: BoxFit.cover,
+  loadingBuilder: (context, child, progress) {
+    if (progress == null) return child;
+
+    return const Center(
+      child: CircularProgressIndicator(),
+    );
+  },
+  errorBuilder: (_, __, ___) {
+    return const Center(
+      child: Icon(Icons.flag, size: 45),
+    );
+  },
+),
               ),
 
             if (hasSource)
