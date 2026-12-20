@@ -60,7 +60,7 @@ class _ConstructorsStandingsScreenState
   }
 
   Widget buildConstructor(ConstructorStanding team) {
-    final logo = StandingsService.imageUrl(team.logo);
+    final flag = StandingsService.imageUrl(team.flag);
 
     return Card(
       margin: const EdgeInsets.symmetric(
@@ -88,16 +88,18 @@ class _ConstructorsStandingsScreenState
                   ),
                 ),
               ),
-              Expanded(
-                child: logo.isEmpty
-                    ? const Icon(Icons.directions_car)
-                    : Image.network(
-                  logo,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.directions_car),
-                ),
-              ),
+             Expanded(
+  child: flag.isEmpty
+      ? const Icon(Icons.flag)
+      : Image.network(
+          flag,
+          width: 30,
+          height: 20,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              const Icon(Icons.flag),
+        ),
+),
             ],
           ),
         ),
