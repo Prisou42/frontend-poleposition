@@ -24,7 +24,8 @@ class ConstructorStanding {
       teamId: json['teamid'] as int,
 
       position: int.tryParse(json['position'].toString()) ?? 0,
-      flag: json['flag']?.toString() ?? '',
+      flag: json['flag']?.toString() ??
+      json['imageurl']?.toString() ?? '',
       logo: json['logo']?.toString() ?? '',
       constructorName: json['constructor_name']?.toString() ?? '',
       points: double.tryParse(json['points'].toString()) ?? 0,
