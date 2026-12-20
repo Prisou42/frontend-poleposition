@@ -205,7 +205,7 @@ Future<void> _loadFilms() async {
             leading: const Icon(Icons.calendar_month),
             title: const Text('Calendrier '),
               onTap: () {
-                Navigator.pop(contextL);
+                Navigator.pop(context);
                 context.go('/races');
               }          ),
 
