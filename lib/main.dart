@@ -1,13 +1,16 @@
 
-import 'package:untitled/screens/settingsScreen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:untitled/screens/forgotPasswordScreen.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import 'package:untitled/screens/settingsScreen.dart';
+import 'package:untitled/screens/forgotPasswordScreen.dart';
 import 'package:untitled/models/drivers.dart';
 import 'package:untitled/screens/driverScreenStat.dart';
 import 'package:untitled/screens/favorites_page.dart';
@@ -21,12 +24,18 @@ import 'package:untitled/screens/standingsScreen.dart';
 import 'package:untitled/screens/teamScreenStat.dart';
 import 'package:untitled/screens/favoritesSetupScreen.dart';
 import 'package:untitled/screens/resetPasswordScreen.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:untitled/services/notifcationService.dart';
 import 'package:untitled/services/authState.dart';
 import 'package:untitled/widgets/race_results_widget.dart';
-import 'package:firebase_core/firebase_core.dart';
+
 import 'firebase_options.dart';
+
+const Color poleBlack = Color(0xFF090909);
+const Color poleSurface = Color(0xFF171717);
+const Color poleRed = Color(0xFFE10600);
+const Color poleWhite = Color(0xFFFFFFFF);
+const Color poleGrey = Color(0xFFAAAAAA);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -52,12 +61,10 @@ final GoRouter _router = GoRouter(
   refreshListenable: authState,
 
   redirect: (context, state) {
-    // Attendre la vérification de l'authentification
     if (authState.isLoading) {
       return null;
     }
 
-    // Autoriser les écrans de récupération sans connexion
     if (state.matchedLocation == '/forgot-password' ||
         state.matchedLocation == '/reset-password') {
       return null;
@@ -72,7 +79,6 @@ final GoRouter _router = GoRouter(
     final registering = location == '/register';
     final settingUpFavorites = location == '/favorites-setup';
 
-    // Utilisateur non connecté
     if (!loggedIn) {
       if (loggingIn || registering) {
         return null;
@@ -81,7 +87,6 @@ final GoRouter _router = GoRouter(
       return '/login';
     }
 
-    // Utilisateur connecté mais configuration non terminée
     if (!setupCompleted) {
       if (settingUpFavorites) {
         return null;
@@ -90,7 +95,6 @@ final GoRouter _router = GoRouter(
       return '/favorites-setup';
     }
 
-    // Utilisateur connecté et configuration terminée
     if (loggingIn || registering || settingUpFavorites) {
       return '/';
     }
@@ -235,7 +239,6 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
 
-    // Écouter les liens entrants, y compris au démarrage
     _linkSubscription = _appLinks.uriLinkStream.listen(
       _handleIncomingLink,
       onError: (error) {
@@ -247,7 +250,6 @@ class _MyAppState extends State<MyApp> {
   void _handleIncomingLink(Uri uri) {
     debugPrint('APP LINK RECEIVED: $uri');
 
-    // Vérifier qu'il s'agit du lien de réinitialisation
     if (uri.scheme != 'poleposition' ||
         uri.host != 'reset-password') {
       return;
@@ -260,7 +262,6 @@ class _MyAppState extends State<MyApp> {
       return;
     }
 
-    // Ouvrir l'écran de réinitialisation
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
@@ -286,12 +287,169 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp.router(
       title: 'PolePosition',
       debugShowCheckedModeBanner: false,
+
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.red,
-        ),
         useMaterial3: true,
+        brightness: Brightness.dark,
+
+        scaffoldBackgroundColor: poleBlack,
+
+        colorScheme: const ColorScheme.dark(
+          primary: poleRed,
+          onPrimary: poleWhite,
+          secondary: poleRed,
+          onSecondary: poleWhite,
+          surface: poleSurface,
+          onSurface: poleWhite,
+          error: Color(0xFFFF453A),
+          onError: poleWhite,
+        ),
+
+        appBarTheme: const AppBarTheme(
+          backgroundColor: poleBlack,
+          foregroundColor: poleWhite,
+          elevation: 0,
+          centerTitle: false,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: TextStyle(
+            color: poleWhite,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+          iconTheme: IconThemeData(
+            color: poleWhite,
+          ),
+        ),
+
+        cardTheme: CardThemeData(
+          color: poleSurface,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: poleRed,
+            foregroundColor: poleWhite,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 22,
+              vertical: 14,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            textStyle: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+        ),
+
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: poleWhite,
+            side: const BorderSide(
+              color: poleRed,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: poleRed,
+          ),
+        ),
+
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: poleSurface,
+          hintStyle: const TextStyle(
+            color: poleGrey,
+          ),
+          labelStyle: const TextStyle(
+            color: poleGrey,
+          ),
+          prefixIconColor: poleGrey,
+          suffixIconColor: poleGrey,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 15,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(
+              color: Color(0xFF333333),
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(
+              color: Color(0xFF333333),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(
+              color: poleRed,
+              width: 1.5,
+            ),
+          ),
+        ),
+
+        dividerTheme: const DividerThemeData(
+          color: Color(0xFF303030),
+          thickness: 1,
+        ),
+
+        iconTheme: const IconThemeData(
+          color: poleWhite,
+        ),
+
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(color: poleWhite),
+          bodyMedium: TextStyle(color: poleWhite),
+          bodySmall: TextStyle(color: poleGrey),
+          titleLarge: TextStyle(
+            color: poleWhite,
+            fontWeight: FontWeight.bold,
+          ),
+          titleMedium: TextStyle(
+            color: poleWhite,
+            fontWeight: FontWeight.w600,
+          ),
+          titleSmall: TextStyle(
+            color: poleWhite,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
+        progressIndicatorTheme: const ProgressIndicatorThemeData(
+          color: poleRed,
+        ),
+
+        switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return poleRed;
+            }
+            return poleGrey;
+          }),
+          trackColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return poleRed.withValues(alpha: 0.35);
+            }
+            return poleSurface;
+          }),
+        ),
       ),
+
       routerConfig: _router,
     );
   }

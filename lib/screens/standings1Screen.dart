@@ -61,6 +61,8 @@ class _ConstructorsStandingsScreenState
 
   Widget buildConstructor(ConstructorStanding team) {
     final flag = StandingsService.imageUrl(team.flag);
+    debugPrint('CONSTRUCTEUR : ${team.constructorName}');
+    debugPrint('FLAG REÇU : ${team.flag} | URL FINALE : $flag');
 
     return Card(
       margin: const EdgeInsets.symmetric(

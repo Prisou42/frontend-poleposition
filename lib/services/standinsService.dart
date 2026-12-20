@@ -51,14 +51,20 @@ class StandingsService {
       ..sort((a, b) => a.position.compareTo(b.position));
   }
 
-  static String imageUrl(String path) {
-    if (path.isEmpty) return '';
-
-    if (path.startsWith('http://') ||
-        path.startsWith('https://')) {
-      return path;
-    }
-
-    return '$baseUrl${path.startsWith('/') ? '' : '/'}$path';
+  static String imageUrl(String? path) {
+  if (path == null || path.trim().isEmpty) {
+    return '';
   }
+
+  final value = path.trim();
+
+  // Si c'est déjà une URL complète
+  if (value.startsWith('http://') ||
+      value.startsWith('https://')) {
+    return value;
+  }
+
+  // Les drapeaux des constructeurs
+  return 'https://poleposition-api.onrender.com/flags1/$value.webp';
+}
 }

@@ -12,6 +12,10 @@ class NewsRow extends StatelessWidget {
     required this.news,
   });
 
+  static const Color poleRed = Color(0xFFE10600);
+  static const Color poleSurface = Color(0xFF171717);
+  static const Color poleGrey = Color(0xFFAAAAAA);
+
   Future<void> _openArticle(BuildContext context) async {
     final uri = Uri.tryParse(news.link);
 
@@ -51,11 +55,47 @@ class NewsRow extends StatelessWidget {
     }
   }
 
+  Widget _buildImage() {
+    if (news.image == null || news.image!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Image.network(
+      news.image!,
+      width: double.infinity,
+      height: 205,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          height: 160,
+          width: double.infinity,
+          color: poleSurface,
+          child: const Center(
+            child: Icon(
+              Icons.image_not_supported_outlined,
+              size: 42,
+              color: poleGrey,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      color: poleSurface,
+      margin: const EdgeInsets.symmetric(vertical: 9),
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(
+          color: Color(0xFF292929),
+          width: 1,
+        ),
+      ),
       child: InkWell(
         onTap: news.link.isEmpty
             ? null
@@ -64,66 +104,80 @@ class NewsRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (news.image != null && news.image!.isNotEmpty)
-              Image.network(
-                news.image!,
-                width: double.infinity,
-                height: 200,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    height: 160,
-                    width: double.infinity,
-                    color: Colors.grey.shade300,
-                    child: const Icon(
-                      Icons.image_not_supported,
-                      size: 45,
-                    ),
-                  );
-                },
-              ),
+              _buildImage(),
 
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 34,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: poleRed,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   Text(
                     news.title,
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
                         ?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 17,
+                          height: 1.35,
+                        ),
                   ),
 
                   if (news.description != null &&
                       news.description!.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 9),
+
                     Text(
                       news.description!,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: const TextStyle(
+                        color: poleGrey,
+                        fontSize: 14,
+                        height: 1.45,
+                      ),
                     ),
                   ],
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
+
+                  const Divider(
+                    color: Color(0xFF333333),
+                    height: 1,
+                  ),
+
+                  const SizedBox(height: 13),
 
                   const Row(
                     children: [
-                      Icon(
-                        Icons.open_in_new,
-                        size: 18,
-                        color: Colors.red,
-                      ),
-                      SizedBox(width: 6),
                       Text(
-                        'Lire l’article',
+                        'LIRE L’ARTICLE',
                         style: TextStyle(
-                          color: Colors.red,
+                          color: poleRed,
                           fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          letterSpacing: 0.8,
                         ),
+                      ),
+
+                      SizedBox(width: 8),
+
+                      Icon(
+                        Icons.arrow_forward,
+                        size: 16,
+                        color: poleRed,
                       ),
                     ],
                   ),

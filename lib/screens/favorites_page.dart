@@ -64,6 +64,8 @@ class _FavoritesPageState extends State<FavoritesPage>
 
     try {
       final data = await _favoritesService.getFavorites();
+      debugPrint('========== FAVORIS API ==========');
+      debugPrint('TEAMS API : ${data['teams']}');
 
       if (data['success'] != true) {
         throw Exception('Réponse API invalide.');
@@ -461,37 +463,44 @@ class _FavoritesPageState extends State<FavoritesPage>
   }
   
 
-  // Image avec gestion des erreurs
-  Widget _networkImage(
-      String? path, {
-        double width = 65,
-        double height = 65,
-        BoxFit fit = BoxFit.contain,
-      }) {
-    final url = _imageUrl(path);
+Widget _networkImage(
+  String? path, {
+  double width = 65,
+  double height = 65,
+  BoxFit fit = BoxFit.contain,
+}) {
+  final String url = path?.trim() ?? '';
 
-    if (url.isEmpty) {
-      return const Icon(
-        Icons.image_not_supported,
-        size: 35,
-      );
-    }
-
-    return Image.network(
-      url,
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (context, error, stackTrace) {
-        return const Icon(
-          Icons.image_not_supported,
-          size: 35,
-          color: Colors.grey,
-        );
-      },
+  if (url.isEmpty) {
+    return const Icon(
+      Icons.image_not_supported,
+      size: 35,
     );
   }
 
+  final String imageUrl = url.startsWith('http')
+      ? url
+      : _imageUrl(url);
+
+  debugPrint('CHARGEMENT IMAGE : $imageUrl');
+
+  return Image.network(
+    imageUrl,
+    width: width,
+    height: height,
+    fit: fit,
+    errorBuilder: (context, error, stackTrace) {
+      debugPrint('ERREUR IMAGE : $error');
+      debugPrint('URL EN ECHEC : $imageUrl');
+
+      return const Icon(
+        Icons.image_not_supported,
+        size: 35,
+        color: Colors.grey,
+      );
+    },
+  );
+}
   // Carte d'un pilote
   Widget _driverCard(Map<String, dynamic> driver) {
     final firstName = driver['first_name'] ?? '';
@@ -528,6 +537,7 @@ class _FavoritesPageState extends State<FavoritesPage>
         ),
         subtitle: Row(
           children: [
+            const Text('Pilote')
             
           ],
         ),
@@ -544,10 +554,8 @@ class _FavoritesPageState extends State<FavoritesPage>
       ),
     );
   }
- String _teamFlagUrl(dynamic nationality) {
-  final country = nationality?.toString().trim().toLowerCase() ?? '';
-
-  const flags = {
+String _teamFlagUrl(dynamic nationality) {
+  const countryCodes = {
     'german': 'de',
     'italian': 'it',
     'austrian': 'at',
@@ -556,18 +564,23 @@ class _FavoritesPageState extends State<FavoritesPage>
     'american': 'us',
   };
 
-  final code = flags[country];
+  final country = nationality?.toString().trim().toLowerCase() ?? '';
+  final code = countryCodes[country];
 
   if (code == null) {
-    debugPrint('NATIONALITÉ NON RECONNUE : $country');
+    debugPrint('NATIONALITÉ INCONNUE : $country');
     return '';
   }
 
-  return '${ApiConfig.baseUrl}/flags1/$code.webp';
+  return 'https://poleposition-api.onrender.com/flags1/$code.webp';
 }
-
   // Carte d'une écurie
   Widget _teamCard(Map<String, dynamic> team) {
+    debugPrint('========== TEAM CARD ==========');
+    debugPrint('NOM : ${team['name']}');
+    debugPrint('NATIONALITY : ${team['nationality']}');
+    debugPrint('CLÉS : ${team.keys.toList()}');
+
     return Card(
       margin: const EdgeInsets.symmetric(
         horizontal: 16,
@@ -584,7 +597,7 @@ class _FavoritesPageState extends State<FavoritesPage>
             context.push('/teams/$teamId/historic-stats');
           }
         },
-        leading: _networkImage(
+      leading: _networkImage(
   _teamFlagUrl(team['nationality']),
   width: 45,
   height: 30,
