@@ -163,6 +163,30 @@ class _FavoritesSetupScreenState
       });
     }
   }
+  String _teamFlagUrl(dynamic nationality) {
+  final country = nationality?.toString().trim().toLowerCase() ?? '';
+
+  const flags = {
+    'german': 'de',
+    'germany': 'de',
+    'italian': 'it',
+    'italy': 'it',
+    'austrian': 'at',
+    'austria': 'at',
+    'british': 'gb',
+    'united kingdom': 'gb',
+    'french': 'fr',
+    'france': 'fr',
+    'american': 'us',
+    'united states': 'us',
+  };
+
+  final code = flags[country];
+
+  if (code == null) return '';
+
+  return '/flags1/$code.webp';
+}
 
   Widget buildDriverFlag(Map<String, dynamic> driver) {
     final flagUrl = getFlagUrl(driver['flag']);
@@ -225,6 +249,7 @@ class _FavoritesSetupScreenState
       secondary: buildDriverFlag(driver),
     );
   }
+  
 
   Widget buildTeamCard(Map<String, dynamic> team) {
     final int? id = int.tryParse(
@@ -238,7 +263,9 @@ class _FavoritesSetupScreenState
 
     final bool selected = selectedTeams.contains(id);
 
-    final String? logo = team['logo']?.toString();
+    final flagUrl = getFlagUrl(
+  _teamFlagUrl(team['nationality']),
+);
 
     return CheckboxListTile(
       value: selected,
@@ -251,16 +278,16 @@ class _FavoritesSetupScreenState
       subtitle: Text(
         team['nationality']?.toString() ?? '',
       ),
-      secondary: logo != null && logo.isNotEmpty
-          ? Image.network(
-              logo,
-              width: 45,
-              height: 45,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.flag),
-            )
-          : const Icon(Icons.flag),
+      secondary: flagUrl.isNotEmpty
+    ? Image.network(
+        flagUrl,
+        width: 45,
+        height: 30,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.flag),
+      )
+    : const Icon(Icons.flag),
     );
   }
 

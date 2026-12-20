@@ -317,10 +317,8 @@ class _FavoritesPageState extends State<FavoritesPage>
                                   : '${item['name'] ?? 'Écurie inconnue'}';
 
                               final imagePath = isDriver
-                                  ? (item['image_url'] ??
-                                  item['photo_url'])
-                                  : (item['logo'] ??
-                                  item['imageurl']);
+                              ? item['flag']?.toString()
+                               : _teamFlagUrl(item['nationality']);
 
                               return ListTile(
                                 leading: SizedBox(
@@ -390,6 +388,7 @@ class _FavoritesPageState extends State<FavoritesPage>
     );
 
   }
+  
 
   // Supprimer un pilote des favoris
   Future<void> _removeDriver(
@@ -460,6 +459,7 @@ class _FavoritesPageState extends State<FavoritesPage>
       }
     }
   }
+  
 
   // Image avec gestion des erreurs
   Widget _networkImage(
@@ -514,15 +514,12 @@ class _FavoritesPageState extends State<FavoritesPage>
             context.push('/drivers/$driverId/stats');
           }
         },
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: _networkImage(
-            driver['image_url']?.toString(),
-            width: 65,
-            height: 65,
-            fit: BoxFit.cover,
-          ),
-        ),
+        leading: _networkImage(
+  driver['flag']?.toString(),
+  width: 45,
+  height: 30,
+  fit: BoxFit.contain,
+),
         title: Text(
           name,
           style: const TextStyle(
@@ -531,18 +528,7 @@ class _FavoritesPageState extends State<FavoritesPage>
         ),
         subtitle: Row(
           children: [
-            if (driver['flag'] != null)
-              Image.network(
-                _imageUrl(driver['flag'].toString()),
-                width: 24,
-                height: 16,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox.shrink();
-                },
-              ),
-            const SizedBox(width: 8),
-            const Text('Pilote'),
+            
           ],
         ),
         trailing: IconButton(
@@ -558,6 +544,27 @@ class _FavoritesPageState extends State<FavoritesPage>
       ),
     );
   }
+ String _teamFlagUrl(dynamic nationality) {
+  final country = nationality?.toString().trim().toLowerCase() ?? '';
+
+  const flags = {
+    'german': 'de',
+    'italian': 'it',
+    'austrian': 'at',
+    'british': 'gb',
+    'french': 'fr',
+    'american': 'us',
+  };
+
+  final code = flags[country];
+
+  if (code == null) {
+    debugPrint('NATIONALITÉ NON RECONNUE : $country');
+    return '';
+  }
+
+  return '${ApiConfig.baseUrl}/flags1/$code.webp';
+}
 
   // Carte d'une écurie
   Widget _teamCard(Map<String, dynamic> team) {
@@ -578,11 +585,11 @@ class _FavoritesPageState extends State<FavoritesPage>
           }
         },
         leading: _networkImage(
-          team['logo']?.toString(),
-          width: 75,
-          height: 55,
-          fit: BoxFit.contain,
-        ),
+  _teamFlagUrl(team['nationality']),
+  width: 45,
+  height: 30,
+  fit: BoxFit.contain,
+),
         title: Text(
           team['name']?.toString() ?? 'Écurie inconnue',
           style: const TextStyle(
