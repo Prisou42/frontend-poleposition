@@ -4,6 +4,7 @@ class DriverStanding {
   final String firstName;
   final String lastName;
   final String imageUrl;
+  final String flag;
   final int season;
   final int round;
   final int position;
@@ -16,6 +17,7 @@ class DriverStanding {
     required this.firstName,
     required this.lastName,
     required this.imageUrl,
+    required this.flag,
     required this.season,
     required this.round,
     required this.position,
@@ -30,6 +32,7 @@ class DriverStanding {
       firstName: json['first_name']?.toString() ?? '',
       lastName: json['last_name']?.toString() ?? '',
       imageUrl: json['image_url']?.toString() ?? '',
+      flag: json['flag']?.toString().trim() ?? '',     
       season: int.tryParse(json['season'].toString()) ?? 2026,
       round: int.tryParse(json['round'].toString()) ?? 0,
       position: int.tryParse(json['position'].toString()) ?? 0,
