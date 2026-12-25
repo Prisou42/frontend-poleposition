@@ -43,11 +43,8 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
     });
 
     try {
-      final isRace = selectedSession == 'Race Results';
-
-      final endpoint = isRace
-          ? '/races/${widget.season}/${widget.round}/results'
-          : '/races/${widget.season}/${widget.round}/qualifying/$selectedSession';
+      final endpoint =
+          '/races/${widget.season}/${widget.round}/qualifying/$selectedSession';
 
       final response = await http.get(
         Uri.parse('$baseUrl$endpoint'),
@@ -86,54 +83,52 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
   }
 
   Widget buildFlag(String? flag) {
-    if (flag == null || flag.isEmpty) {
+    final cleanFlag = flag?.trim() ?? '';
+
+    if (cleanFlag.isEmpty) {
       return const SizedBox(
         width: 30,
         height: 20,
       );
     }
 
+    final url = cleanFlag.startsWith('http')
+        ? cleanFlag
+        : '$baseUrl$cleanFlag';
+
     return Image.network(
-      flag.startsWith('http')
-          ? flag
-          : '$baseUrl$flag',
+      url,
       width: 30,
       height: 20,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
+        debugPrint('ERREUR DRAPEAU : $url');
+        debugPrint('DETAIL : $error');
+
         return const SizedBox(
           width: 30,
           height: 20,
+          child: Icon(
+            Icons.error_outline,
+            color: Colors.red,
+            size: 18,
+          ),
         );
       },
     );
   }
 
   Widget buildDriver(dynamic driver) {
-    final isRace = selectedSession == 'Race Results';
-
-    final position = isRace
-        ? driver['position']?.toString() ?? '-'
-        : driver['session_position']?.toString() ??
+    final position =
+        driver['session_position']?.toString() ??
         driver['position']?.toString() ?? '-';
 
-    final firstName = isRace
-        ? driver['given_name'] ?? driver['first_name'] ?? ''
-        : driver['given_name'] ?? '';
-
-    final lastName = isRace
-        ? driver['family_name'] ?? driver['last_name'] ?? ''
-        : driver['family_name'] ?? '';
-
-    final code = isRace
-        ? driver['code'] ?? driver['driver_code'] ?? ''
-        : driver['driver_code'] ?? '';
-
+    final firstName = driver['given_name'] ?? '';
+    final lastName = driver['family_name'] ?? '';
+    final code = driver['driver_code'] ?? '';
     final constructor = driver['constructor_name'] ?? '';
 
-    final time = isRace
-        ? driver['time'] ?? driver['gap'] ?? '-'
-        : driver[selectedSession.toLowerCase()] ?? '-';
+    final time = driver[selectedSession.toLowerCase()] ?? '-';
 
     final flag = driver['flag']?.toString();
 
@@ -191,7 +186,7 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
           const SizedBox(width: 8),
 
           Text(
-            time?.toString() ?? '-',
+            time.toString(),
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 13,
@@ -214,18 +209,12 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
               labelText: 'Session',
               border: OutlineInputBorder(),
             ),
-            items: [
-              'Q1',
-              'Q2',
-              'Q3',
-
-            ].map((session) {
+            items: ['Q1', 'Q2', 'Q3'].map((session) {
               return DropdownMenuItem(
                 value: session,
                 child: Text(session),
               );
             }).toList(),
-
             onChanged: (value) {
               if (value == null) return;
 
@@ -244,30 +233,27 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
               child: CircularProgressIndicator(),
             ),
           )
-
         else if (errorMessage != null)
           Expanded(
             child: Center(
               child: Text(errorMessage!),
             ),
           )
-
         else if (results.isEmpty)
-            const Expanded(
-              child: Center(
-                child: Text('Aucun résultat disponible'),
-              ),
-            )
-
-          else
-            Expanded(
-              child: ListView.builder(
-                itemCount: results.length,
-                itemBuilder: (context, index) {
-                  return buildDriver(results[index]);
-                },
-              ),
+          const Expanded(
+            child: Center(
+              child: Text('Aucun résultat disponible'),
             ),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              itemCount: results.length,
+              itemBuilder: (context, index) {
+                return buildDriver(results[index]);
+              },
+            ),
+          ),
       ],
     );
   }
