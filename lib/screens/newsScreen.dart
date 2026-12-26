@@ -6,6 +6,7 @@ import 'package:untitled/screens/scheduleScreen.dart';
 import 'package:untitled/screens/standings1Screen.dart';
 import 'package:untitled/screens/standingsScreen.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'news_webview_screen.dart';
 
 import '../models/news.dart';
 import '../services/rssService.dart';
@@ -182,18 +183,22 @@ class NewsScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: InkWell(
-                      onTap: () async {
-                        final uri = Uri.tryParse(news.link);
+                      onTap: () {
+  final uri = Uri.tryParse(news.link);
 
-                        if (uri != null &&
-                            (uri.scheme == 'https' ||
-                                uri.scheme == 'http')) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
+  if (uri != null &&
+      (uri.scheme == 'https' || uri.scheme == 'http')) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NewsWebViewScreen(
+          url: uri.toString(),
+          title: news.title,
+        ),
+      ),
+    );
+  }
+},
                       child: Text(
                         news.title,
                         style: const TextStyle(

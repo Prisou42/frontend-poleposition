@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../screens/news_webview_screen.dart';
 
 import '../models/news.dart';
 
@@ -16,44 +17,33 @@ class NewsRow extends StatelessWidget {
   static const Color poleSurface = Color(0xFF171717);
   static const Color poleGrey = Color(0xFFAAAAAA);
 
-  Future<void> _openArticle(BuildContext context) async {
-    final uri = Uri.tryParse(news.link);
 
-    if (uri == null ||
-        !uri.hasScheme ||
-        (uri.scheme != 'https' && uri.scheme != 'http') ||
-        uri.host.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lien de l’article invalide.'),
-        ),
-      );
-      return;
-    }
+Future<void> _openArticle(BuildContext context) async {
+  final uri = Uri.tryParse(news.link);
 
-    try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-
-      if (!opened && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Impossible d’ouvrir cet article.'),
-          ),
-        );
-      }
-    } catch (error) {
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Erreur lors de l’ouverture de l’article.'),
-        ),
-      );
-    }
+  if (uri == null ||
+      !uri.hasScheme ||
+      (uri.scheme != 'https' && uri.scheme != 'http') ||
+      uri.host.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Lien de l’article invalide.'),
+      ),
+    );
+    return;
   }
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => NewsWebViewScreen(
+        url: uri.toString(),
+        title: news.title,
+      ),
+    ),
+  );
+}
+
 
   Widget _buildImage() {
     if (news.image == null || news.image!.isEmpty) {

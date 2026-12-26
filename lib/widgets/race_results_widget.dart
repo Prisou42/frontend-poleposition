@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import 'package:untitled/screens/driverScreenStat.dart';
+
 class RaceResultsWidget extends StatefulWidget {
   final int season;
   final int round;
@@ -132,7 +134,26 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
 
     final flag = driver['flag']?.toString();
 
-    return Container(
+    return InkWell(
+  onTap: () {
+    final driverId = int.tryParse(
+      driver['driver_id']?.toString() ?? '',
+    );
+
+    if (driverId == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DriverCareerScreen(
+          driverId: driverId,
+        ),
+      ),
+    );
+  },
+  child: Container(
+
+    child: Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 12,
@@ -194,67 +215,61 @@ class _RaceResultsWidgetState extends State<RaceResultsWidget> {
           ),
         ],
       ),
+    )
+  )
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: DropdownButtonFormField<String>(
-            value: selectedSession,
-            decoration: const InputDecoration(
-              labelText: 'Session',
-              border: OutlineInputBorder(),
+  @override
+Widget build(BuildContext context) {
+  return Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: InkWell(
+          onTap: () {
+            if (results.isEmpty) return;
+
+            final driverId = int.tryParse(
+              results.first['driver_id']?.toString() ?? '',
+            );
+
+            if (driverId == null) return;
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => DriverCareerScreen(
+                  driverId: driverId,
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey),
+              borderRadius: BorderRadius.circular(8),
             ),
-            items: ['Q1', 'Q2', 'Q3'].map((session) {
-              return DropdownMenuItem(
-                value: session,
-                child: Text(session),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value == null) return;
-
-              setState(() {
-                selectedSession = value;
-              });
-
-              loadResults();
-            },
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Statistiques des pilotes',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Icon(Icons.arrow_forward_ios, size: 18),
+              ],
+            ),
           ),
         ),
-
-        if (isLoading)
-          const Expanded(
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
-          )
-        else if (errorMessage != null)
-          Expanded(
-            child: Center(
-              child: Text(errorMessage!),
-            ),
-          )
-        else if (results.isEmpty)
-          const Expanded(
-            child: Center(
-              child: Text('Aucun résultat disponible'),
-            ),
-          )
-        else
-          Expanded(
-            child: ListView.builder(
-              itemCount: results.length,
-              itemBuilder: (context, index) {
-                return buildDriver(results[index]);
-              },
-            ),
-          ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
+}
 }

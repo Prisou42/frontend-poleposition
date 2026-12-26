@@ -1,5 +1,6 @@
 
 import 'dart:convert';
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/APIConfig.dart';
@@ -13,6 +14,9 @@ class SprintResultsService {
     );
 
     final response = await http.get(url);
+    debugPrint(
+  'SPRINT RESULTS : ${response.body}',
+);
 
     if (response.statusCode != 200) {
       throw Exception(

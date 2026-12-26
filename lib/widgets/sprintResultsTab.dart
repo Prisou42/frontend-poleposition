@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 import '../services/sprintResultsService.dart';
-
+import 'package:untitled/screens/driverScreenStat.dart';
 class SprintResultsTab extends StatefulWidget {
   final int season;
   final int round;
@@ -73,17 +73,36 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
   }
 
   Widget buildDriver(dynamic driver) {
-    final position = driver['position']?.toString() ?? '-';
-    final name =
-        '${driver['first_name'] ?? ''} ${driver['last_name'] ?? ''}';
+  final position = driver['position']?.toString() ?? '-';
 
-    final sprintTime = driver['sprint_time']?.toString() ?? '-';
-    final fastestLap = driver['fastest_lap_time']?.toString() ?? '-';
-    final points = driver['points']?.toString() ?? '0';
+  final name =
+      '${driver['first_name'] ?? ''} ${driver['last_name'] ?? ''}';
 
-    final status = driver['status']?.toString() ?? '';
+  final sprintTime = driver['sprint_time']?.toString() ?? '-';
+  final status = driver['status']?.toString() ?? '';
 
-    return Container(
+  return InkWell(
+    onTap: () {
+      final driverId = int.tryParse(
+        driver['driver_id']?.toString() ?? '',
+      );
+
+      if (driverId == null) {
+        debugPrint('ID pilote introuvable : $name');
+        return;
+      }
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DriverCareerScreen(
+            driverId: driverId,
+          ),
+        ),
+      );
+    },
+
+    child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         border: Border(
@@ -122,8 +141,9 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+
                     Text(
-                      ' ${driver['constructor_name'] ?? ''}',
+                      '${driver['constructor_name'] ?? ''}',
                       style: const TextStyle(
                         color: Colors.grey,
                         fontSize: 12,
@@ -136,8 +156,6 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-
-
                   Text(
                     status == 'Finished' ? sprintTime : status,
                     style: const TextStyle(
@@ -147,25 +165,21 @@ class _SprintResultsTabState extends State<SprintResultsTab> {
                   ),
                 ],
               ),
+
+              const SizedBox(width: 8),
+
+              const Icon(
+                Icons.arrow_forward_ios,
+                size: 14,
+                color: Colors.grey,
+              ),
             ],
           ),
-
-          const SizedBox(height: 10),
-
-          Row(
-            children: [
-
-
-
-
-            ],
-          ),
-
         ],
       ),
-
-    );
-  }
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {
