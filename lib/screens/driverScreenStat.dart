@@ -2,8 +2,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:untitled/config/APIConfig.dart';
+import 'package:untitled/services/api_service.dart';
 
 import '../widgets/polePositionAppBar.dart';
 
@@ -20,8 +20,7 @@ class DriverCareerScreen extends StatefulWidget {
       _DriverCareerScreenState();
 }
 
-class _DriverCareerScreenState
-    extends State<DriverCareerScreen> {
+class _DriverCareerScreenState extends State<DriverCareerScreen> {
   Map<String, dynamic>? driver;
 
   bool isLoading = true;
@@ -41,42 +40,49 @@ class _DriverCareerScreenState
 
     debugPrint('URL appelée : $url');
 
+    if (mounted) {
+      setState(() {
+        isLoading = true;
+        error = null;
+      });
+    }
+
     try {
-      final response = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 20));
+      final response = await ApiService.get(
+        Uri.parse(url),
+      );
 
       debugPrint('STATUS STATS : ${response.statusCode}');
       debugPrint('BODY STATS : ${response.body}');
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+      ApiService.checkResponse(
+        response
+      );
 
-        if (!mounted) return;
+      final data = jsonDecode(response.body);
 
-        setState(() {
-          driver = Map<String, dynamic>.from(data);
-          isLoading = false;
-          error = null;
-        });
-
-        debugPrint('DRAPEAU PILOTE : ${driver?['flag']}');
-      } else {
-        if (!mounted) return;
-
-        setState(() {
-          error =
-              'Erreur HTTP ${response.statusCode} : ${response.body}';
-          isLoading = false;
-        });
+      if (data is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Les statistiques reçues sont incorrectes.',
+        );
       }
+
+      if (!mounted) return;
+
+      setState(() {
+        driver = Map<String, dynamic>.from(data);
+        isLoading = false;
+        error = null;
+      });
+
+      debugPrint('DRAPEAU PILOTE : ${driver?['flag']}');
     } catch (e) {
       debugPrint('ERREUR STATS : $e');
 
       if (!mounted) return;
 
       setState(() {
-        error = 'Erreur : $e';
+        error = ApiService.userMessage(e);
         isLoading = false;
       });
     }
@@ -141,7 +147,8 @@ class _DriverCareerScreenState
       height: 75,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: Theme.of(context)
+            .colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
       clipBehavior: Clip.antiAlias,
@@ -174,7 +181,6 @@ class _DriverCareerScreenState
         : getFlagUrl(driver!['flag']);
 
     return Scaffold(
-      drawer: const PolePositionDrawer(),
       appBar: const PolePositionAppBar(
         title: 'STATISTIQUES DE CARRIÈRE',
       ),
@@ -195,14 +201,7 @@ class _DriverCareerScreenState
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              isLoading = true;
-                              error = null;
-                            });
-
-                            fetchCareerStats();
-                          },
+                          onPressed: fetchCareerStats,
                           child: const Text('Réessayer'),
                         ),
                       ],
@@ -223,9 +222,7 @@ class _DriverCareerScreenState
                             child: Column(
                               children: [
                                 buildDriverFlag(flagUrl),
-
                                 const SizedBox(height: 12),
-
                                 Text(
                                   '${driver!['first_name'] ?? ''} '
                                   '${driver!['last_name'] ?? ''}',
@@ -235,11 +232,11 @@ class _DriverCareerScreenState
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-
                                 const SizedBox(height: 5),
-
                                 Text(
-                                  driver!['nationality']?.toString() ?? '',
+                                  driver!['nationality']
+                                          ?.toString() ??
+                                      '',
                                   style: TextStyle(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -249,9 +246,7 @@ class _DriverCareerScreenState
                               ],
                             ),
                           ),
-
                           const SizedBox(height: 24),
-
                           const Text(
                             'BILAN DE CARRIÈRE',
                             style: TextStyle(
@@ -259,9 +254,7 @@ class _DriverCareerScreenState
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-
                           const SizedBox(height: 12),
-
                           GridView.count(
                             crossAxisCount: 2,
                             shrinkWrap: true,

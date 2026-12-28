@@ -1,25 +1,24 @@
 
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 import '../config/APIConfig.dart';
+import 'api_service.dart';
 
 class ScheduleService {
   static const String baseUrl = ApiConfig.baseUrl;
 
   static Future<List<Map<String, dynamic>>> getSchedule() async {
-    final response = await http.get(
+    final response = await ApiService.get(
       Uri.parse('$baseUrl/races'),
     );
 
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
+    ApiService.checkResponse(
+      response    );
 
-      return data
-          .map((race) => Map<String, dynamic>.from(race))
-          .toList();
-    }
+    final List<dynamic> data = jsonDecode(response.body);
 
-    throw Exception('Impossible de charger le calendrier');
+    return data
+        .map((race) => Map<String, dynamic>.from(race))
+        .toList();
   }
 }

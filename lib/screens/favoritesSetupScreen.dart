@@ -320,7 +320,6 @@ class _FavoritesSetupScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const PolePositionDrawer(),
 
       appBar: AppBar(
         title: const Text('Personnalise PolePosition'),

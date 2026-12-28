@@ -1,24 +1,20 @@
 
-
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-import 'package:untitled/models/races.dart';
+import '../models/races.dart';
+import 'api_service.dart';
 
 class RacesService {
   static const String baseUrl =
       'https://poleposition-api.onrender.com';
 
-  Future<List<Race>> getRaces() async {
-    final response = await http
-        .get(Uri.parse('$baseUrl/races'))
-        .timeout(const Duration(seconds: 20));
+  Future<List<Race>> getRaces({required int season}) async {
+    final response = await ApiService.get(
+      Uri.parse('$baseUrl/races/$season'),
+    );
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Erreur calendrier : ${response.statusCode}',
-      );
-    }
+    ApiService.checkResponse(
+      response    );
 
     final List<dynamic> data = jsonDecode(response.body);
 
@@ -33,18 +29,14 @@ class RacesService {
     return races;
   }
 
- static String imageUrl(String path) {
-  if (path.isEmpty) return '';
+  static String imageUrl(String path) {
+    if (path.isEmpty) return '';
 
-  if (path.startsWith('http://') ||
-      path.startsWith('https://')) {
-    return path;
+    if (path.startsWith('http://') ||
+        path.startsWith('https://')) {
+      return path;
+    }
+
+    return '$baseUrl${path.startsWith('/') ? '' : '/'}$path';
   }
-
-  final url =
-      '$baseUrl${path.startsWith('/') ? '' : '/'}$path';
-
-  // Nouvelle version pour forcer le renouvellement du cache.
-  return '$url?v=20261219';
-}
 }

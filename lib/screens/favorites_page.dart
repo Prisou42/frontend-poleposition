@@ -704,7 +704,6 @@ String _teamFlagUrl(dynamic nationality) {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-  drawer: const PolePositionDrawer(),
 
   appBar: AppBar(
     leading: Builder(

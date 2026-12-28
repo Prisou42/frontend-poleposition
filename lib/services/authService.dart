@@ -6,20 +6,19 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:untitled/config/APIConfig.dart';
+import 'package:untitled/services/api_service.dart';
 
 class AuthService {
   static const String baseUrl = ApiConfig.baseUrl;
 
-  final FlutterSecureStorage _storage =
-  const FlutterSecureStorage();
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   // ----------------------------------
   // IDENTIFIANT DE L'APPAREIL
   // ----------------------------------
 
   Future<String> _getDeviceId() async {
-    String? deviceId =
-    await _storage.read(key: 'device_id');
+    String? deviceId = await _storage.read(key: 'device_id');
 
     if (deviceId != null) {
       return deviceId;
@@ -29,7 +28,7 @@ class AuthService {
 
     deviceId = List.generate(
       32,
-          (_) => random.nextInt(16).toRadixString(16),
+      (_) => random.nextInt(16).toRadixString(16),
     ).join();
 
     await _storage.write(
@@ -44,9 +43,7 @@ class AuthService {
     if (Platform.isAndroid) return 'android';
     if (Platform.isIOS) return 'ios';
 
-    throw Exception(
-      'Plateforme non prise en charge.',
-    );
+    throw Exception('Plateforme non prise en charge.');
   }
 
   String _getDeviceName() {
@@ -61,36 +58,32 @@ class AuthService {
   // ----------------------------------
 
   Future<Map<String, dynamic>> login(
-      String email,
-      String password,
-      ) async {
+    String email,
+    String password,
+  ) async {
     final deviceId = await _getDeviceId();
 
-    final response = await http.post(
+    final response = await ApiService.post(
       Uri.parse('$baseUrl/auth/login'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
+      body: {
         'email': email.trim(),
         'password': password,
         'device_id': deviceId,
         'device_name': _getDeviceName(),
         'device_type': _getDeviceType(),
-      }),
+      },
     );
 
     final responseData = _decodeResponse(response);
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        responseData['message'] ??
-            'Connexion impossible.',
-      );
-    }
+    _checkExpectedStatus(
+      response,
+      responseData,
+      200,
+      'Connexion impossible.',
+    );
 
-    final data =
-    Map<String, dynamic>.from(responseData['data']);
+    final data = Map<String, dynamic>.from(responseData['data']);
 
     await _saveTokens(data);
 
@@ -102,14 +95,13 @@ class AuthService {
   // ----------------------------------
 
   Future<void> _saveTokens(
-      Map<String, dynamic> data,
-      ) async {
+    Map<String, dynamic> data,
+  ) async {
     final accessToken = data['access_token'];
     final refreshToken = data['refresh_token'];
 
-    if (accessToken is! String ||
-        refreshToken is! String) {
-      throw Exception(
+    if (accessToken is! String || refreshToken is! String) {
+      throw ApiException(
         'Les tokens sont absents de la réponse API.',
       );
     }
@@ -122,7 +114,7 @@ class AuthService {
     await _storage.write(
       key: 'refresh_token',
       value: refreshToken,
-    );;
+    );
   }
 
   Future<String?> getAccessToken() async {
@@ -134,41 +126,35 @@ class AuthService {
   // ----------------------------------
 
   Future<bool> refreshToken() async {
-    final refreshToken =
-    await _storage.read(key: 'refresh_token');
+    final refreshToken = await _storage.read(key: 'refresh_token');
 
     if (refreshToken == null) {
       return false;
     }
 
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/refresh'),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'refresh_token': refreshToken,
-        }),
-      );
+    // Une erreur réseau est propagée.
+    // Elle ne doit pas supprimer les tokens de l'utilisateur.
+    final response = await ApiService.post(
+      Uri.parse('$baseUrl/auth/refresh'),
+      body: {
+        'refresh_token': refreshToken,
+      },
+    );
 
-      final responseData = _decodeResponse(response);
+    final responseData = _decodeResponse(response);
 
-      if (response.statusCode != 200) {
-        await logoutLocal();
-        return false;
-      }
+    // Si le serveur refuse le refresh token,
+    // on déconnecte localement l'utilisateur.
+    if (response.statusCode != 200) {
+      await logoutLocal();
+      return false;
+    }
 
-      final data =
-      Map<String, dynamic>.from(responseData['data']);
+    final data = Map<String, dynamic>.from(responseData['data']);
 
-      await _saveTokens(data);
+    await _saveTokens(data);
 
-      return true;
-    }  catch (error) {
-  await logoutLocal();
-  return false;
-  }
+    return true;
   }
 
   // ----------------------------------
@@ -179,26 +165,31 @@ class AuthService {
     String? accessToken = await getAccessToken();
 
     if (accessToken == null) {
-      throw Exception('Utilisateur non connecté.');
+      throw ApiException('Utilisateur non connecté.');
     }
 
-    var response = await http.get(
+    var response = await ApiService.get(
       Uri.parse('$baseUrl/auth/me'),
       headers: {
         'Authorization': 'Bearer $accessToken',
       },
     );
 
+    // Renouvellement automatique si le JWT a expiré.
     if (response.statusCode == 401) {
       final refreshed = await refreshToken();
 
       if (!refreshed) {
-        throw Exception('Session expirée.');
+        throw ApiException('Session expirée.');
       }
 
       accessToken = await getAccessToken();
 
-      response = await http.get(
+      if (accessToken == null) {
+        throw ApiException('Session expirée.');
+      }
+
+      response = await ApiService.get(
         Uri.parse('$baseUrl/auth/me'),
         headers: {
           'Authorization': 'Bearer $accessToken',
@@ -208,25 +199,23 @@ class AuthService {
 
     final responseData = _decodeResponse(response);
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        responseData['message'] ??
-            'Impossible de récupérer le profil.',
-      );
-    }
-
-    return Map<String, dynamic>.from(
-      responseData['data'],
+    _checkExpectedStatus(
+      response,
+      responseData,
+      200,
+      'Impossible de récupérer le profil.',
     );
+
+    return Map<String, dynamic>.from(responseData['data']);
   }
 
-    // ----------------------------------
+  // ----------------------------------
   // MODIFICATION DU NOM D'UTILISATEUR
   // ----------------------------------
 
   Future<Map<String, dynamic>> updateUsername(
-      String username,
-      ) async {
+    String username,
+  ) async {
     final responseData = await _authenticatedPatch(
       '/auth/username',
       {
@@ -261,23 +250,22 @@ class AuthService {
   // ----------------------------------
 
   Future<Map<String, dynamic>> _authenticatedPatch(
-      String endpoint,
-      Map<String, dynamic> body,
-      ) async {
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
     String? accessToken = await getAccessToken();
 
     if (accessToken == null) {
-      throw Exception('Utilisateur non connecté.');
+      throw ApiException('Utilisateur non connecté.');
     }
 
     Future<http.Response> sendRequest(String token) {
-      return http.patch(
+      return ApiService.patch(
         Uri.parse('$baseUrl$endpoint'),
         headers: {
           'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
         },
-        body: jsonEncode(body),
+        body: body,
       );
     }
 
@@ -288,13 +276,13 @@ class AuthService {
       final refreshed = await refreshToken();
 
       if (!refreshed) {
-        throw Exception('Session expirée.');
+        throw ApiException('Session expirée.');
       }
 
       accessToken = await getAccessToken();
 
       if (accessToken == null) {
-        throw Exception('Session expirée.');
+        throw ApiException('Session expirée.');
       }
 
       response = await sendRequest(accessToken);
@@ -302,12 +290,12 @@ class AuthService {
 
     final responseData = _decodeResponse(response);
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        responseData['message'] ??
-            'Impossible de modifier les informations.',
-      );
-    }
+    _checkExpectedStatus(
+      response,
+      responseData,
+      200,
+      'Impossible de modifier les informations.',
+    );
 
     return responseData;
   }
@@ -316,33 +304,37 @@ class AuthService {
   // DECONNEXION SERVEUR
   // ----------------------------------
 
-
   Future<void> logout() async {
     final accessToken = await getAccessToken();
 
     try {
       if (accessToken != null) {
-        final response = await http.post(
-          Uri.parse('$baseUrl/auth/logout'),
+        final response = await ApiService.post(
+           Uri.parse('$baseUrl/auth/logout'),
           headers: {
             'Authorization': 'Bearer $accessToken',
-            'Content-Type': 'application/json',
           },
         );
 
-        if (response.statusCode != 200) {
-          throw Exception(
-            'Erreur serveur lors de la déconnexion : ${response.statusCode}',
-          );
-        }
+        final responseData = _decodeResponse(response);
+
+        _checkExpectedStatus(
+          response,
+          responseData,
+          200,
+          'Erreur serveur lors de la déconnexion.',
+        );
       }
     } finally {
+      // La déconnexion locale reste garantie,
+      // même si le serveur est indisponible.
       await logoutLocal();
     }
   }
 
-
-
+  // ----------------------------------
+  // INSCRIPTION
+  // ----------------------------------
 
   Future<Map<String, dynamic>> register({
     required String username,
@@ -352,12 +344,9 @@ class AuthService {
   }) async {
     final deviceId = await _getDeviceId();
 
-    final response = await http.post(
+    final response = await ApiService.post(
       Uri.parse('$baseUrl/auth/register'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
+      body: {
         'username': username,
         'email': email,
         'password': password,
@@ -365,7 +354,7 @@ class AuthService {
         'device_id': deviceId,
         'device_name': _getDeviceName(),
         'device_type': _getDeviceType(),
-      }),
+      },
     );
 
     print('REGISTER STATUS: ${response.statusCode}');
@@ -373,11 +362,12 @@ class AuthService {
 
     final responseData = _decodeResponse(response);
 
-    if (response.statusCode != 201) {
-      throw Exception(
-        responseData['message'] ?? 'Inscription impossible.',
-      );
-    }
+    _checkExpectedStatus(
+      response,
+      responseData,
+      201,
+      'Inscription impossible.',
+    );
 
     final data = Map<String, dynamic>.from(responseData['data']);
 
@@ -387,63 +377,52 @@ class AuthService {
   }
 
   // ----------------------------------
-// REINITIALISATION DU MOT DE PASSE
-// ----------------------------------
+  // REINITIALISATION DU MOT DE PASSE
+  // ----------------------------------
 
-Future<void> resetPassword({
-  required String token,
-  required String newPassword,
-}) async {
-  final response = await http.post(
-    Uri.parse('$baseUrl/auth/reset-password'),
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: jsonEncode({
-      'token': token,
-      'new_password': newPassword,
-    }),
-  );
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    final response = await ApiService.post(
+      Uri.parse('$baseUrl/auth/reset-password'),
+      body: {
+        'token': token,
+        'new_password': newPassword,
+      },
+    );
 
-  final responseData = _decodeResponse(response);
+    final responseData = _decodeResponse(response);
 
-  if (response.statusCode != 200) {
-    throw Exception(
-      responseData['message'] ??
-          'Impossible de réinitialiser le mot de passe.',
+    _checkExpectedStatus(
+      response,
+      responseData,
+      200,
+      'Impossible de réinitialiser le mot de passe.',
     );
   }
-}
-
-
 
   // ----------------------------------
   // MOT DE PASSE OUBLIE
   // ----------------------------------
 
   Future<void> forgotPassword(String email) async {
-    final response = await http.post(
+    final response = await ApiService.post(
       Uri.parse('$baseUrl/auth/forgot-password'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
+      body: {
         'email': email.trim(),
-      }),
+      },
     );
 
     final responseData = _decodeResponse(response);
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        responseData['message'] ??
-            'Impossible d’envoyer le lien de réinitialisation.',
-      );
-    }
+    _checkExpectedStatus(
+      response,
+      responseData,
+      200,
+      'Impossible d’envoyer le lien de réinitialisation.',
+    );
   }
-
-
-
 
   // ----------------------------------
   // SUPPRESSION LOCALE DES TOKENS
@@ -454,20 +433,22 @@ Future<void> resetPassword({
     await _storage.delete(key: 'refresh_token');
   }
 
+  // ----------------------------------
+  // TEST NEWS
+  // ----------------------------------
+
   Future<void> testNews() async {
     try {
       final uri = Uri.parse('$baseUrl/news');
 
       print('NEWS URL: $uri');
 
-      final response = await http.get(uri).timeout(
-        const Duration(seconds: 30),
-      );
+     final response = await ApiService.get(uri);
 
       print('NEWS STATUS: ${response.statusCode}');
       print('NEWS BODY: ${response.body}');
     } catch (e, stackTrace) {
-      print('NEWS ERROR: $e');
+      print('NEWS ERROR: ${ApiService.userMessage(e)}');
       print(stackTrace);
     }
   }
@@ -477,8 +458,8 @@ Future<void> resetPassword({
   // ----------------------------------
 
   Map<String, dynamic> _decodeResponse(
-      http.Response response,
-      ) {
+    http.Response response,
+  ) {
     try {
       final decoded = jsonDecode(response.body);
 
@@ -486,11 +467,44 @@ Future<void> resetPassword({
         return decoded;
       }
     } catch (_) {
-      // Réponse non JSON
+      // Réponse non JSON.
     }
 
-    throw Exception(
-      'Réponse invalide du serveur (${response.statusCode}).',
+    throw ApiException(
+      'Réponse invalide du serveur.',
+      statusCode: response.statusCode,
+    );
+  }
+
+  // ----------------------------------
+  // VERIFICATION DU CODE HTTP
+  // ----------------------------------
+
+  void _checkExpectedStatus(
+    http.Response response,
+    Map<String, dynamic> responseData,
+    int expectedStatus,
+    String fallbackMessage,
+  ) {
+    if (response.statusCode == expectedStatus) {
+      return;
+    }
+
+    final apiMessage = responseData['message'];
+
+    if (apiMessage is String && apiMessage.trim().isNotEmpty) {
+      throw ApiException(
+        apiMessage,
+        statusCode: response.statusCode,
+      );
+    }
+
+    ApiService.checkResponse(
+      response    );
+
+    throw ApiException(
+      fallbackMessage,
+      statusCode: response.statusCode,
     );
   }
 }

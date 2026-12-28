@@ -124,7 +124,6 @@ class _TeamCareerScreenState extends State<TeamCareerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-  drawer: const PolePositionDrawer(),
 
   appBar: const PolePositionAppBar(
     title: 'HISTORIQUE DU TEAM',

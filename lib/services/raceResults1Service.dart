@@ -1,24 +1,23 @@
 
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 import '../config/APIConfig.dart';
 import '../models/raceDetails.dart';
+import 'api_service.dart';
 
 class RaceDetailsService {
   static const String baseUrl = ApiConfig.baseUrl;
 
   Future<RaceDetails> getRaceDetails(
-      int season,
-      int round,
-      ) async {
-    final response = await http.get(
+    int season,
+    int round,
+  ) async {
+    final response = await ApiService.get(
       Uri.parse('$baseUrl/races/$season/$round'),
-    ).timeout(const Duration(seconds: 20));
+    );
 
-    if (response.statusCode != 200) {
-      throw Exception('Impossible de récupérer le GP');
-    }
+    ApiService.checkResponse(
+      response    );
 
     final Map<String, dynamic> data = jsonDecode(response.body);
 

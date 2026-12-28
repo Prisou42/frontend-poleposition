@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:untitled/services/authState.dart';
 
+import '../widgets/polePositionAppBar.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../models/news.dart';
 import '../rows/newsRow.dart';
@@ -103,6 +104,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // ----------------------------------
+  // LOGO
+  // ----------------------------------
+
   Widget _buildLogo() {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -148,6 +153,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
   }
+
+  // ----------------------------------
+  // DRAWER
+  // ----------------------------------
 
   Widget _buildDrawerHeader() {
     return Container(
@@ -301,7 +310,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Divider(color: Color(0xFF303030)),
+              child: Divider(
+                color: Color(0xFF303030),
+              ),
             ),
 
             _buildDrawerItem(
@@ -315,7 +326,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
             _buildDrawerItem(
               icon: Icons.logout,
-              title: isLoggingOut ? 'Déconnexion...' : 'Déconnexion',
+              title: isLoggingOut
+                  ? 'Déconnexion...'
+                  : 'Déconnexion',
               iconColor: poleRed,
               onTap: isLoggingOut ? () {} : handleLogout,
             ),
@@ -340,6 +353,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  // ----------------------------------
+  // SECTION ACTUALITES
+  // ----------------------------------
 
   Widget _buildSectionHeader() {
     return Padding(
@@ -374,6 +391,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  // ----------------------------------
+  // CONTENU
+  // ----------------------------------
 
   Widget _buildBody() {
     if (isLoading) {
@@ -485,6 +506,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ----------------------------------
+  // INTERFACE
+  // ----------------------------------
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -492,21 +517,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
       drawer: _buildDrawer(),
 
-      appBar: AppBar(
-        backgroundColor: poleBlack,
-        elevation: 0,
-        title: _buildLogo(),
-        actions: [
-          IconButton(
-            onPressed: _refreshFilms,
-            icon: const Icon(
-              Icons.refresh,
-              color: Colors.white,
-            ),
-            tooltip: 'Actualiser',
-          ),
-          const SizedBox(width: 5),
-        ],
+      appBar: PolePositionAppBar(
+        title: '',
+        showRefreshButton: true,
+        onRefresh: _refreshFilms,
       ),
 
       body: Padding(
@@ -521,6 +535,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// ----------------------------------
+// PLACEHOLDER
+// ----------------------------------
+
 class SectionPlaceholder extends StatelessWidget {
   final String title;
 
@@ -533,8 +551,9 @@ class SectionPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: poleBlack,
-      appBar: AppBar(
-        title: Text(title),
+      appBar: PolePositionAppBar(
+        title: title,
+        showBackButton: true,
       ),
       body: Center(
         child: Column(

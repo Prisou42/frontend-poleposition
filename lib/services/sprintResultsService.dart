@@ -1,9 +1,9 @@
 
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
-import 'package:http/http.dart' as http;
 
 import '../config/APIConfig.dart';
+import 'api_service.dart';
 
 class SprintResultsService {
   static const String baseUrl = ApiConfig.baseUrl;
@@ -13,22 +13,20 @@ class SprintResultsService {
       '$baseUrl/races/$season/$round/sprint-results',
     );
 
-    final response = await http.get(url);
-    debugPrint(
-  'SPRINT RESULTS : ${response.body}',
-);
+    final response = await ApiService.get(url);
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Erreur HTTP ${response.statusCode}',
-      );
-    }
+    debugPrint('SPRINT RESULTS : ${response.body}');
+
+    ApiService.checkResponse(
+      response    );
 
     final data = jsonDecode(response.body);
 
     if (data is! Map<String, dynamic> ||
         data['results'] is! List) {
-      throw Exception('Format des résultats Sprint invalide');
+      throw const ApiException(
+        'Le format des résultats Sprint reçu du serveur est invalide.',
+      );
     }
 
     return data['results'] as List<dynamic>;

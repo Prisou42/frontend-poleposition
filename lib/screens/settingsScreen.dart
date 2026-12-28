@@ -1,7 +1,10 @@
 
 import 'package:flutter/material.dart';
-import '../widgets/polePositionAppBar.dart';
+import 'package:permission_handler/permission_handler.dart';
 
+import 'package:untitled/services/notifcationService.dart';
+
+import '../widgets/polePositionAppBar.dart';
 import '../services/authService.dart';
 import '../services/authState.dart';
 
@@ -12,7 +15,8 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   final AuthService _authService = AuthService();
 
   final TextEditingController _usernameController =
@@ -34,22 +38,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
 
+  bool _notificationsEnabled = false;
+  bool _isUpdatingNotifications = false;
+
+  // ----------------------------------
+  // INITIALISATION
+  // ----------------------------------
+
   @override
   void initState() {
     super.initState();
 
+    WidgetsBinding.instance.addObserver(this);
+
     _usernameController.text =
         authState.currentUser?['username'] ?? '';
+
+    _loadNotificationStatus();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadNotificationStatus();
+    }
+  }
+
+  Future<void> _loadNotificationStatus() async {
+  try {
+    final enabled = await NotificationService.refreshStatus();
+
+    if (!mounted) return;
+
+    setState(() {
+      _notificationsEnabled = enabled;
+    });
+  } catch (error) {
+    debugPrint('FCM STATUS ERROR: $error');
+  }
+}
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+
     _usernameController.dispose();
     _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
+
     super.dispose();
   }
+
+  // ----------------------------------
+  // MESSAGES
+  // ----------------------------------
 
   void _showMessage(String message, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -62,6 +105,96 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String _errorMessage(Object error) {
     return error.toString().replaceFirst('Exception: ', '');
+  }
+
+  // ----------------------------------
+  // NOTIFICATIONS
+  // ----------------------------------
+
+  Future<void> _toggleNotifications(bool enabled) async {
+    if (_isUpdatingNotifications) return;
+
+    setState(() {
+      _isUpdatingNotifications = true;
+    });
+
+    try {
+      final success =
+          await NotificationService.setNotificationsEnabled(enabled);
+
+      if (!mounted) return;
+
+      if (success) {
+        setState(() {
+          _notificationsEnabled = enabled;
+        });
+
+        _showMessage(
+          enabled
+              ? 'Notifications activées.'
+              : 'Notifications désactivées.',
+        );
+      } else {
+        setState(() {
+          _notificationsEnabled = false;
+        });
+
+        final status = await Permission.notification.status;
+
+        if (!mounted) return;
+
+        if (status.isPermanentlyDenied) {
+          _showNotificationSettingsDialog();
+        } else {
+          _showMessage(
+            'Tu dois autoriser les notifications pour les activer.',
+            error: true,
+          );
+        }
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      _showMessage(
+        _errorMessage(error),
+        error: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingNotifications = false;
+        });
+      }
+    }
+  }
+
+  void _showNotificationSettingsDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Autorisation nécessaire'),
+        content: const Text(
+          'Les notifications sont bloquées dans les paramètres '
+          'de ton téléphone. Pour les recevoir, autorise-les '
+          'dans les paramètres de PolePosition.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Plus tard'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              await openAppSettings();
+            },
+            child: const Text('Ouvrir les paramètres'),
+          ),
+        ],
+      ),
+    );
   }
 
   // ----------------------------------
@@ -113,17 +246,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // ----------------------------------
 
   Future<void> _updatePassword() async {
-    final currentPassword =
-        _currentPasswordController.text;
-
-    final newPassword =
-        _newPasswordController.text;
-
-    final confirmPassword =
-        _confirmPasswordController.text;
+    final currentPassword = _currentPasswordController.text;
+    final newPassword = _newPasswordController.text;
+    final confirmPassword = _confirmPasswordController.text;
 
     if (currentPassword.isEmpty) {
-      _showMessage('Entre ton mot de passe actuel.', error: true);
+      _showMessage(
+        'Entre ton mot de passe actuel.',
+        error: true,
+      );
       return;
     }
 
@@ -214,18 +345,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-  drawer: const PolePositionDrawer(),
 
-  appBar: const PolePositionAppBar(
-    title: 'Paramètres',
-  ),
+      appBar: const PolePositionAppBar(
+        title: 'Paramètres',
+      ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // PROFIL
+
             const Text(
               'Nom d’utilisateur',
               style: TextStyle(
@@ -272,7 +403,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             const SizedBox(height: 24),
 
+            // NOTIFICATIONS
+
+            const Text(
+              'Notifications',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              'Choisis si tu souhaites recevoir les notifications '
+              'de PolePosition concernant l’actualité et la Formule 1.',
+            ),
+
+            const SizedBox(height: 12),
+
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.grey.withValues(alpha: 0.25),
+                ),
+              ),
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Activer les notifications',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  _notificationsEnabled
+                      ? 'Tu recevras les notifications PolePosition.'
+                      : 'Les notifications sont désactivées.',
+                ),
+                value: _notificationsEnabled,
+                activeThumbColor: Colors.red,
+                onChanged: _isUpdatingNotifications
+                    ? null
+                    : _toggleNotifications,
+                secondary: Icon(
+                  Icons.notifications_active_outlined,
+                  color: _notificationsEnabled
+                      ? Colors.red
+                      : Colors.grey,
+                ),
+              ),
+            ),
+
+            if (_isUpdatingNotifications)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(
+                  color: Colors.red,
+                ),
+              ),
+
+            const SizedBox(height: 36),
+
+            const Divider(),
+
+            const SizedBox(height: 24),
+
             // MOT DE PASSE
+
             const Text(
               'Sécurité du compte',
               style: TextStyle(

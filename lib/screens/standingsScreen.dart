@@ -133,7 +133,6 @@ class _DriversStandingsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const PolePositionDrawer(),
       appBar: const PolePositionAppBar(
         title: 'Classement pilotes',
       ),

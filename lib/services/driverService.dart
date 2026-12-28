@@ -1,25 +1,29 @@
 
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
-import '../config/apiConfig.dart';
+import '../config/APIConfig.dart';
+import 'api_service.dart';
 
 class DriverService {
   static Future<List<Map<String, dynamic>>> getDrivers() async {
-    final response = await http.get(
+    final response = await ApiService.get(
       Uri.parse('${ApiConfig.baseUrl}/api/drivers'),
     );
 
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
+    ApiService.checkResponse(
+      response
+    );
 
-      return data
-          .map((driver) => Map<String, dynamic>.from(driver))
-          .toList();
+    final decoded = jsonDecode(response.body);
+
+    if (decoded is! List) {
+      throw const ApiException(
+        'Le format de la liste des pilotes est incorrect.',
+      );
     }
 
-    throw Exception(
-      'Impossible de récupérer les pilotes : ${response.statusCode}',
-    );
+    return decoded
+        .map((driver) => Map<String, dynamic>.from(driver))
+        .toList();
   }
 }

@@ -2,33 +2,92 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+const Color poleBlack = Color(0xFF090909);
+const Color poleRed = Color(0xFFE10600);
+const Color poleGrey = Color(0xFFAAAAAA);
+
 class PolePositionAppBar extends StatelessWidget
     implements PreferredSizeWidget {
   final String title;
   final bool showBackButton;
+  final bool showRefreshButton;
+  final VoidCallback? onRefresh;
 
   const PolePositionAppBar({
     super.key,
     required this.title,
     this.showBackButton = false,
+    this.showRefreshButton = false,
+    this.onRefresh,
   });
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
+  Widget _buildLogo() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 35,
+          height: 35,
+          decoration: BoxDecoration(
+            color: poleRed,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Icon(
+            Icons.flag_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
+        ),
+        const SizedBox(width: 9),
+        const Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'POLE',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              TextSpan(
+                text: 'POSITION',
+                style: TextStyle(
+                  color: poleRed,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppBar(
       automaticallyImplyLeading: false,
-      title: Text(title),
-      backgroundColor: Colors.red,
+      backgroundColor: poleBlack,
       foregroundColor: Colors.white,
+      elevation: 0,
+      centerTitle: false,
 
       leading: showBackButton
           ? IconButton(
               icon: const Icon(Icons.arrow_back),
               onPressed: () {
-                context.go('/');
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/');
+                }
               },
             )
           : Builder(
@@ -39,124 +98,28 @@ class PolePositionAppBar extends StatelessWidget
                 },
               ),
             ),
-    );
-  }
-}
 
-class PolePositionDrawer extends StatelessWidget {
-  const PolePositionDrawer({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          const DrawerHeader(
-            decoration: BoxDecoration(color: Colors.red),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Icon(Icons.flag, color: Colors.white, size: 42),
-                SizedBox(height: 10),
-                Text(
-                  'PolePosition',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  'Toute la Formule 1',
-                  style: TextStyle(color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.article),
-            title: const Text('Actualités'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/');
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.star, color: Colors.amber),
-            title: const Text('Mes favoris'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/favorites');
-            },
-          ),
-
-          const Divider(),
-
-          const ListTile(
-            title: Text(
-              'CHAMPIONNATS',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-              ),
-            ),
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.groups),
-            title: const Text('Classement pilotes'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/drivers-standings');
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.groups),
-            title: const Text('Classement constructeurs'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/constructors-standings');
-            },
-          ),
-
-          const Divider(),
-
-          const ListTile(
-            title: Text(
-              'FORMULE 1',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-              ),
-            ),
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.calendar_month),
-            title: const Text('Calendrier'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/races');
-            },
-          ),
-
-          const Divider(),
-
-          ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Déconnexion'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/logout');
-            },
-          ),
-        ],
+      title: title.isEmpty ? _buildLogo() : Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 18,
+        ),
       ),
+
+      actions: [
+        if (showRefreshButton)
+          IconButton(
+            onPressed: onRefresh,
+            icon: const Icon(
+              Icons.refresh,
+              color: Colors.white,
+            ),
+            tooltip: 'Actualiser',
+          ),
+        const SizedBox(width: 5),
+      ],
     );
   }
 }

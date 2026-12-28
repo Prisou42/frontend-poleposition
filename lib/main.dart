@@ -1,11 +1,9 @@
 
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'dart:async';
 import 'package:app_links/app_links.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
 
@@ -39,18 +37,24 @@ const Color poleGrey = Color(0xFFAAAAAA);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Initialisation Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  // Gestion des notifications en arrière-plan
   FirebaseMessaging.onBackgroundMessage(
     firebaseMessagingBackgroundHandler,
   );
 
+  // Initialisation FCM sans demander automatiquement
+  // l'autorisation de recevoir des notifications.
   await NotificationService.initialize();
 
+  // Initialisation des fuseaux horaires
   tzdata.initializeTimeZones();
 
+  // Initialisation de l'authentification
   await authState.initialize();
 
   runApp(const MyApp());
@@ -451,31 +455,6 @@ class _MyAppState extends State<MyApp> {
       ),
 
       routerConfig: _router,
-    );
-  }
-}
-
-class SectionPlaceholder extends StatelessWidget {
-  final String title;
-
-  const SectionPlaceholder({
-    super.key,
-    required this.title,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-      ),
-      body: Center(
-        child: Text(
-          '$title\nBientôt disponible',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20),
-        ),
-      ),
     );
   }
 }

@@ -134,7 +134,6 @@ class _ConstructorsStandingsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const PolePositionDrawer(),
       appBar: const PolePositionAppBar(
         title: 'Classement constructeurs',
         

@@ -1,5 +1,4 @@
 
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,8 +18,13 @@ class _RacesScreenState extends State<RacesScreen> {
   final RacesService service = RacesService();
 
   List<Race> races = [];
+
   bool isLoading = true;
   String? error;
+
+  int selectedSeason = 2026;
+
+  final List<int> availableSeasons = [2026, 2027];
 
   @override
   void initState() {
@@ -29,28 +33,42 @@ class _RacesScreenState extends State<RacesScreen> {
   }
 
   Future<void> loadRaces() async {
+    final seasonToLoad = selectedSeason;
+
     setState(() {
       isLoading = true;
       error = null;
     });
 
     try {
-      final result = await service.getRaces();
-
-      if (!mounted) return;
+         final result = await service.getRaces(
+               season: seasonToLoad,
+);
+      if (!mounted || selectedSeason != seasonToLoad) return;
 
       setState(() {
         races = result;
         isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || selectedSeason != seasonToLoad) return;
 
       setState(() {
         error = e.toString();
         isLoading = false;
       });
     }
+  }
+
+  Future<void> changeSeason(int season) async {
+    if (season == selectedSeason) return;
+
+    setState(() {
+      selectedSeason = season;
+      races = [];
+    });
+
+    await loadRaces();
   }
 
   Future<void> openSource(String url) async {
@@ -101,21 +119,21 @@ class _RacesScreenState extends State<RacesScreen> {
                 height: 155,
                 width: double.infinity,
                 child: Image.network(
-  imageUrl,
-  fit: BoxFit.cover,
-  loadingBuilder: (context, child, progress) {
-    if (progress == null) return child;
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
 
-    return const Center(
-      child: CircularProgressIndicator(),
-    );
-  },
-  errorBuilder: (_, __, ___) {
-    return const Center(
-      child: Icon(Icons.flag, size: 45),
-    );
-  },
-),
+                    return const Center(
+                      child: CircularProgressIndicator(),
+                    );
+                  },
+                  errorBuilder: (_, __, ___) {
+                    return const Center(
+                      child: Icon(Icons.flag, size: 45),
+                    );
+                  },
+                ),
               ),
 
             if (hasSource)
@@ -209,7 +227,7 @@ class _RacesScreenState extends State<RacesScreen> {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          '${race.formattedDate} • ${race.formattedTime}',
+                          '${race.formattedDate} • ${race.formattedPhoneTime}',
                           style: TextStyle(
                             color: Theme.of(context)
                                 .textTheme
@@ -230,15 +248,68 @@ class _RacesScreenState extends State<RacesScreen> {
     );
   }
 
+  Widget buildSeasonSelector() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 10,
+      ),
+      child: Row(
+        children: [
+          
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<int>(
+                value: selectedSeason,
+                borderRadius: BorderRadius.circular(10),
+                items: availableSeasons.map((season) {
+                  return DropdownMenuItem<int>(
+                    value: season,
+                    child: Text(
+                      '$season',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  );
+                }).toList(),
+                onChanged: isLoading
+                    ? null
+                    : (season) {
+                        if (season != null) {
+                          changeSeason(season);
+                        }
+                      },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const PolePositionDrawer(),
+      
       appBar: const PolePositionAppBar(
-        title: 'Calendrier F1 2026',
+        title: 'Calendrier',
       ),
       body: Column(
         children: [
+          buildSeasonSelector(),
+
           Align(
             alignment: Alignment.centerRight,
             child: IconButton(
@@ -247,6 +318,7 @@ class _RacesScreenState extends State<RacesScreen> {
               tooltip: 'Actualiser',
             ),
           ),
+
           Expanded(
             child: isLoading
                 ? const Center(
@@ -278,16 +350,20 @@ class _RacesScreenState extends State<RacesScreen> {
                           physics:
                               const AlwaysScrollableScrollPhysics(),
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.all(16),
+                            Padding(
+                              padding: const EdgeInsets.all(16),
                               child: Text(
-                                'SAISON 2026',
-                                style: TextStyle(
+
+                                'SAISON $selectedSeason',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.bold
+                                  
                                 ),
                               ),
                             ),
+
                             if (races.isEmpty)
                               const Center(
                                 child: Padding(
@@ -297,7 +373,9 @@ class _RacesScreenState extends State<RacesScreen> {
                                   ),
                                 ),
                               ),
+
                             ...races.map(buildRace),
+
                             const SizedBox(height: 16),
                           ],
                         ),

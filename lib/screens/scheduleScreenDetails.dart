@@ -99,50 +99,61 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
         '${date.year}';
   }
 
-  String formatTime(String? dateValue, String? timeValue) {
-    if (dateValue == null ||
-        timeValue == null ||
-        dateValue.isEmpty ||
-        timeValue.isEmpty) {
-      return 'Non programmée';
-    }
 
-    try {
-      final date = DateTime.parse(dateValue).toUtc();
-
-      final parts = timeValue.split(':');
-      final hour = int.parse(parts[0]);
-      final minute = int.parse(parts[1]);
-
-      final location = tz.getLocation(
-        race!.circuitTimezone,
-      );
-
-      final circuitTime = tz.TZDateTime(
-        location,
-        date.year,
-        date.month,
-        date.day,
-        hour,
-        minute,
-      );
-
-      final belgiumLocation = tz.getLocation('Europe/Brussels');
-
-      final belgiumTime = tz.TZDateTime.from(
-        circuitTime,
-        belgiumLocation,
-      );
-      return 'Circuit : ${formatDate(circuitTime)} à '
-          '${circuitTime.hour.toString().padLeft(2, '0')}:'
-          '${circuitTime.minute.toString().padLeft(2, '0')}\n'
-          'Belgique : ${formatDate(belgiumTime)} à '
-          '${belgiumTime.hour.toString().padLeft(2, '0')}:'
-          '${belgiumTime.minute.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return '$dateValue • $timeValue';
-    }
+String formatTime(String? dateValue, String? timeValue) {
+  if (dateValue == null ||
+      timeValue == null ||
+      dateValue.isEmpty ||
+      timeValue.isEmpty ||
+      dateValue == 'null' ||
+      timeValue == 'null') {
+    return 'Non programmée';
   }
+
+  try {
+    // La date et l'heure reçues de l'API sont en UTC.
+    // On conserve la date telle qu'elle est fournie par la base.
+    final date = dateValue.substring(0, 10);
+    final dateParts = date.split('-');
+    final timeParts = timeValue.split(':');
+
+    final utcDateTime = DateTime.utc(
+      int.parse(dateParts[0]),
+      int.parse(dateParts[1]),
+      int.parse(dateParts[2]),
+      int.parse(timeParts[0]),
+      int.parse(timeParts[1]),
+    );
+
+    // Conversion vers l'heure locale du circuit.
+    final circuitLocation =
+        tz.getLocation(race!.circuitTimezone);
+
+    final circuitTime =
+        tz.TZDateTime.from(utcDateTime, circuitLocation);
+
+    // Conversion vers l'heure du téléphone.
+    final phoneTime = utcDateTime.toLocal();
+
+    String formatDate(DateTime date) {
+      return '${date.day.toString().padLeft(2, '0')}/'
+          '${date.month.toString().padLeft(2, '0')}/'
+          '${date.year}';
+    }
+
+    String formatHour(DateTime date) {
+      return '${date.hour.toString().padLeft(2, '0')}:'
+          '${date.minute.toString().padLeft(2, '0')}';
+    }
+
+    return 'Heure locale : ${formatDate(circuitTime)} à ${formatHour(circuitTime)}\n'
+        'Mon heure : ${formatDate(phoneTime)} à ${formatHour(phoneTime)}';
+
+  } catch (e) {
+    return '$dateValue • $timeValue';
+  }
+}
+
 
   Widget buildSession(
       String title,
@@ -176,12 +187,16 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
           ),
         ),
         subtitle: Padding(
-          padding: const EdgeInsets.only(top: 7),
-          child: Text(
-            formatTime(date, time),
-            style: const TextStyle(height: 1.6),
-          ),
-        ),
+  padding: const EdgeInsets.only(top: 8),
+  child: Text(
+    formatTime(date, time),
+    style: const TextStyle(
+      fontSize: 13,
+      height: 1.7,
+      color: Colors.white70,
+    ),
+  ),
+),
       ),
     );
   }
@@ -417,7 +432,6 @@ class _RaceDetailsScreenState extends State<RaceDetailsScreen> {
     return DefaultTabController(
       length: tabs.length,
       child: Scaffold(
-  drawer: const PolePositionDrawer(),
   appBar: const PolePositionAppBar(
     title: 'Détails du Grand Prix',
   ),

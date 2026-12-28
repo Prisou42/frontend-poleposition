@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../services/sprintQualifyingService.dart';
 
 class SprintQualifyingTab extends StatefulWidget {
@@ -18,15 +19,12 @@ class SprintQualifyingTab extends StatefulWidget {
       _SprintQualifyingTabState();
 }
 
-class _SprintQualifyingTabState
-    extends State<SprintQualifyingTab> {
-
-  final SprintQualifyingService service =
-  SprintQualifyingService();
+class _SprintQualifyingTabState extends State<SprintQualifyingTab> {
+  final SprintQualifyingService service = SprintQualifyingService();
 
   String selectedSession = 'SQ3';
 
-  List<dynamic> results = [];
+  List<Map<String, dynamic>> results = [];
 
   bool isLoading = true;
   String? error;
@@ -37,24 +35,11 @@ class _SprintQualifyingTabState
     loadResults();
   }
 
-  int get selectedIndex {
-    switch (selectedSession) {
-      case 'SQ1':
-        return 0;
-      case 'SQ2':
-        return 1;
-      case 'SQ3':
-        return 2;
-      default:
-        return 2;
-    }
-  }
-
-
   Future<void> loadResults() async {
     setState(() {
       isLoading = true;
       error = null;
+      results = [];
     });
 
     try {
@@ -64,10 +49,43 @@ class _SprintQualifyingTabState
         selectedSession,
       );
 
+      // Sécurisation du format des données
+      final List<Map<String, dynamic>> parsedResults = [];
+
+      // ignore: dead_code, unnecessary_type_check
+      if (data is! List) {
+          throw Exception(
+    'getResults() doit renvoyer une List, '
+    'mais renvoie ${data.runtimeType}',
+  );
+}
+
+       for (final item in data) {
+           if (item is Map) {
+                parsedResults.add(
+               Map<String, dynamic>.from(item),
+    );
+  }
+}
+
+      
+
+      debugPrint('SESSION : $selectedSession');
+      debugPrint('NOMBRE DE PILOTES : ${parsedResults.length}');
+
+      for (final driver in parsedResults) {
+        if (driver['last_name']
+                ?.toString()
+                .toLowerCase() ==
+            'verstappen') {
+          debugPrint('VERSTAPPEN SQ : $driver');
+        }
+      }
+
       if (!mounted) return;
 
       setState(() {
-        results = data;
+        results = parsedResults;
         isLoading = false;
       });
     } catch (e) {
@@ -80,36 +98,28 @@ class _SprintQualifyingTabState
     }
   }
 
+  void changeSession(String session) {
+    if (selectedSession == session) return;
 
-  double? getSessionTime(dynamic driver) {
-    final duration = driver['duration'];
+    setState(() {
+      selectedSession = session;
+    });
 
-    if (duration is! List ||
-        selectedIndex >= duration.length) {
-      return null;
-    }
+    loadResults();
+  }
 
-    final value = duration[selectedIndex];
+  double? getSessionTime(Map<String, dynamic> driver) {
+    final value = driver['session_time'];
 
-    if (value is num) {
-      return value.toDouble();
-    }
+    if (value is num) return value.toDouble();
 
     return double.tryParse(value?.toString() ?? '');
   }
 
-  double? getSessionGap(dynamic driver) {
-    final gaps = driver['gap_to_leader'];
+  double? getSessionGap(Map<String, dynamic> driver) {
+    final value = driver['session_gap'];
 
-    if (gaps is! List || selectedIndex >= gaps.length) {
-      return null;
-    }
-
-    final value = gaps[selectedIndex];
-
-    if (value is num) {
-      return value.toDouble();
-    }
+    if (value is num) return value.toDouble();
 
     return double.tryParse(value?.toString() ?? '');
   }
@@ -122,6 +132,7 @@ class _SprintQualifyingTabState
 
     return '$minutes:${remaining.toStringAsFixed(3).padLeft(6, '0')}';
   }
+
   String formatGap(double? gap) {
     if (gap == null) return '-';
 
@@ -130,189 +141,230 @@ class _SprintQualifyingTabState
     return '+${gap.toStringAsFixed(3)}';
   }
 
-
-
   Widget buildFlag(String? flag) {
-    if (flag == null || flag.isEmpty) {
+    final cleanFlag = flag?.trim() ?? '';
+
+    if (cleanFlag.isEmpty) {
       return const SizedBox(
         width: 30,
         height: 20,
       );
     }
 
-    final url = flag.startsWith('http')
-        ? flag
-        : 'https://poleposition-api.onrender.com$flag';
+    final url = cleanFlag.startsWith('http')
+        ? cleanFlag
+        : 'https://poleposition-api.onrender.com$cleanFlag';
 
-    return Image.network(
-      url,
-      width: 30,
-      height: 20,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) {
-        return const SizedBox(
-          width: 30,
-          height: 20,
-        );
-      },
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: Image.network(
+        url,
+        width: 30,
+        height: 20,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) {
+          return const SizedBox(
+            width: 30,
+            height: 20,
+            child: Icon(Icons.flag, size: 18),
+          );
+        },
+      ),
     );
   }
 
+  Widget buildSessionSelector() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: ['SQ1', 'SQ2', 'SQ3'].map((session) {
+          final selected = selectedSession == session;
 
-  Widget buildDriver(dynamic driver, int position) {
-    final firstName = driver['first_name'] ?? '';
-    final lastName = driver['last_name'] ?? '';
-    final code = driver['code'] ?? '';
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: GestureDetector(
+                onTap: () => changeSession(session),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: selected ? Colors.red : Colors.transparent,
+                    border: Border.all(
+                      color: selected ? Colors.red : Colors.grey,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    session,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: selected ? Colors.white : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget buildDriver(Map<String, dynamic> driver, int index) {
+    final position =
+        int.tryParse(driver['session_position']?.toString() ?? '') ??
+        index + 1;
+
+    final firstName = driver['first_name']?.toString() ?? '';
+    final lastName = driver['last_name']?.toString() ?? '';
+    final code = driver['code']?.toString() ?? '';
+    final constructor = driver['constructor_name']?.toString() ?? '';
 
     final time = getSessionTime(driver);
     final gap = getSessionGap(driver);
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 4,
-      ),
+    final displayValue = position == 1
+        ? formatTime(time)
+        : formatGap(gap);
 
-      leading: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 24,
-            child: Text(
-              '$position',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          buildFlag(driver['flag']?.toString()),
-        ],
-      ),
-
-      title: Text(
-        '$firstName $lastName',
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-
-      subtitle: Text(
-        code,
-        style: const TextStyle(
-          color: Colors.grey,
-          fontSize: 12,
-        ),
-      ),
-
-      trailing: Text(
-        position == 1
-            ? formatTime(time)
-            : formatGap(gap),
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-
+    return InkWell(
       onTap: () {
-        final driverId = driver['id'];
+        final driverId = int.tryParse(
+          (driver['driver_id'] ?? driver['id'])?.toString() ?? '',
+        );
 
         if (driverId == null) return;
 
         context.push('/drivers/$driverId/stats');
       },
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 13,
+        ),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: Colors.grey.withValues(alpha: 0.2),
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              child: Text(
+                '$position',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+
+            buildFlag(driver['flag']?.toString()),
+
+            const SizedBox(width: 10),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$firstName $lastName',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    constructor.isEmpty
+                        ? code
+                        : '$code · $constructor',
+                    style: const TextStyle(
+                      color: Colors.grey,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            Text(
+              displayValue,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
-
-    // Garder uniquement les pilotes ayant un temps
-    // dans la session sélectionnée.
-    final sessionResults = results
-        .where((driver) => getSessionTime(driver) != null)
-        .toList();
-
-    // Calculer le classement de la session
-    // à partir des temps réalisés.
-    sessionResults.sort((a, b) {
-      return getSessionTime(a)!
-          .compareTo(getSessionTime(b)!);
-    });
-
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: DropdownButtonFormField<String>(
-            value: selectedSession,
-            decoration: const InputDecoration(
-              labelText: 'Session',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              'SQ1',
-              'SQ2',
-              'SQ3',
-            ].map((session) {
-              return DropdownMenuItem<String>(
-                value: session,
-                child: Text(session),
-              );
-            }).toList(),
+        buildSessionSelector(),
 
+        Expanded(
+          child: isLoading
+              ? const Center(
+                  child: CircularProgressIndicator(),
+                )
+              : error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              error!,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: loadResults,
+                              child: const Text('Réessayer'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : results.isEmpty
+                      ? Center(
+                          child: Text(
+                            'Résultats $selectedSession non disponibles',
+                          ),
+                        )
+                      : ListView(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                selectedSession,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
 
-              onChanged: (value) {
-                if (value == null) return;
-
-                setState(() {
-                  selectedSession = value;
-                });
-
-                loadResults();
-              },
-
-          ),
+                            ...results.asMap().entries.map((entry) {
+                              return buildDriver(
+                                entry.value,
+                                entry.key,
+                              );
+                            }),
+                          ],
+                        ),
         ),
-
-        if (isLoading)
-          const Expanded(
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
-          )
-
-        else if (error != null)
-          Expanded(
-            child: Center(
-              child: Text(error!),
-            ),
-          )
-
-        else if (sessionResults.isEmpty)
-            const Expanded(
-              child: Center(
-                child: Text(
-                  'Aucun résultat disponible pour cette session.',
-                ),
-              ),
-            )
-
-          else
-            Expanded(
-              child: ListView.builder(
-                itemCount: sessionResults.length,
-                itemBuilder: (context, index) {
-                  return buildDriver(
-                    sessionResults[index],
-                    index + 1,
-                  );
-                },
-              ),
-            ),
       ],
     );
   }
 }
-

@@ -1,9 +1,10 @@
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:untitled/config/APIConfig.dart';
 import 'package:untitled/services/authService.dart';
+
+import '../services/api_service.dart';
 
 class News {
   static const String baseUrl = '${ApiConfig.baseUrl}/news';
@@ -35,12 +36,15 @@ class News {
     // Récupération du token
     String? accessToken = await _authService.getAccessToken();
 
-    if (accessToken == null) {
-      throw Exception('Utilisateur non connecté.');
+    if (accessToken == null || accessToken.isEmpty) {
+      throw const ApiException(
+        'Utilisateur non connecté.',
+        statusCode: 401,
+      );
     }
 
     // Première requête
-    var response = await http.get(
+    var response = await ApiService.get(
       Uri.parse(baseUrl),
       headers: {
         'Authorization': 'Bearer $accessToken',
@@ -52,17 +56,23 @@ class News {
       final refreshed = await _authService.refreshToken();
 
       if (!refreshed) {
-        throw Exception('Session expirée. Veuillez vous reconnecter.');
+        throw const ApiException(
+          'Session expirée. Veuillez vous reconnecter.',
+          statusCode: 401,
+        );
       }
 
       accessToken = await _authService.getAccessToken();
 
-      if (accessToken == null) {
-        throw Exception('Impossible de récupérer le nouveau token.');
+      if (accessToken == null || accessToken.isEmpty) {
+        throw const ApiException(
+          'Impossible de récupérer le nouveau token.',
+          statusCode: 401,
+        );
       }
 
-      // Nouvelle tentative
-      response = await http.get(
+      // Nouvelle tentative avec le nouveau token
+      response = await ApiService.get(
         Uri.parse(baseUrl),
         headers: {
           'Authorization': 'Bearer $accessToken',
@@ -70,17 +80,17 @@ class News {
       );
     }
 
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Erreur ${response.statusCode} lors du chargement des actualités.',
-      );
-    }
+    // Vérification de la réponse HTTP
+    ApiService.checkResponse(
+      response,
+    );
 
+    // Décodage JSON
     final decoded = jsonDecode(response.body);
 
     if (decoded is! List) {
       throw const FormatException(
-        'La réponse API doit être une liste d actualités.',
+        'La réponse API doit être une liste d’actualités.',
       );
     }
 
@@ -91,5 +101,3 @@ class News {
     }).toList();
   }
 }
-
-
