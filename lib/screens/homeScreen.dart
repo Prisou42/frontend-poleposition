@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:untitled/services/authState.dart';
+import '../widgets/pole_position_drawer.dart';
 
 import '../widgets/polePositionAppBar.dart';
 import '../widgets/banner_ad_widget.dart';
@@ -515,7 +516,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: poleBlack,
 
-      drawer: _buildDrawer(),
+      drawer: const PolePositionDrawer(),
 
       appBar: PolePositionAppBar(
         title: '',

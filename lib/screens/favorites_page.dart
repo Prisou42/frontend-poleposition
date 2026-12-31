@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/polePositionAppBar.dart';
-
+import '../widgets/pole_position_drawer.dart';
 import '../config/APIConfig.dart';
 import '../services/favoritesService.dart';
 
@@ -704,6 +704,7 @@ String _teamFlagUrl(dynamic nationality) {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+     drawer: const PolePositionDrawer(),
 
   appBar: AppBar(
     leading: Builder(

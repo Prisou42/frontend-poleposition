@@ -92,13 +92,28 @@ class _DriversStandingsScreenState
                 child: flag.isEmpty
                     ? const Icon(Icons.flag)
                     : Image.network(
-                        flag,
-                        width: 30,
-                        height: 20,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.flag),
-                      ),
+  flag,
+  width: 30,
+  height: 20,
+  fit: BoxFit.contain,
+  loadingBuilder: (context, child, loadingProgress) {
+    if (loadingProgress == null) return child;
+
+    return const SizedBox(
+      width: 30,
+      height: 20,
+      child: Center(
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    );
+  },
+  errorBuilder: (context, error, stackTrace) {
+    debugPrint('ERREUR CHARGEMENT IMAGE : $flag');
+    debugPrint('DÉTAIL ERREUR : $error');
+
+    return const Icon(Icons.flag);
+  },
+),
               ),
             ],
           ),

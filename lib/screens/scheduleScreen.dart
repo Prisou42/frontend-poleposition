@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-
+import '../widgets/pole_position_drawer.dart';
 import 'package:untitled/models/races.dart';
 import 'package:untitled/services/raceService.dart';
 import '../widgets/polePositionAppBar.dart';
@@ -306,6 +306,7 @@ class _RacesScreenState extends State<RacesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: const PolePositionDrawer(),
       
       appBar: const PolePositionAppBar(
         title: 'Calendrier',

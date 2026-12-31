@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:untitled/config/APIConfig.dart';
 import 'package:untitled/services/api_service.dart';
+import '../widgets/pole_position_drawer.dart';
 
 import '../widgets/polePositionAppBar.dart';
 
@@ -181,6 +182,7 @@ class _DriverCareerScreenState extends State<DriverCareerScreen> {
         : getFlagUrl(driver!['flag']);
 
     return Scaffold(
+      drawer: const PolePositionDrawer(),
       appBar: const PolePositionAppBar(
         title: 'STATISTIQUES DE CARRIÈRE',
       ),
