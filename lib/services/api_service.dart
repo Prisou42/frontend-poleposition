@@ -97,16 +97,15 @@ class ApiService {
 
       if (body != null) {
         if (body is String) {
-          request.body = body;
-        } else {
-          request.body = jsonEncode(body);
+            request.body = body;
+          } else {
+            request.body = jsonEncode(body);
 
-          request.headers.putIfAbsent(
-            'Content-Type',
-            () => 'application/json; charset=UTF-8',
-          );
-        }
-      }
+    // Forcer explicitement le format JSON
+            request.headers['Content-Type'] =
+        'application/json; charset=utf-8';
+            }
+}
 
       final response = await client
           .send(request)
