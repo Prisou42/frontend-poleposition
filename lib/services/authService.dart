@@ -73,6 +73,10 @@ class AuthService {
         'device_type': _getDeviceType(),
       },
     );
+    print('========== LOGIN DEBUG ==========');
+    print('STATUS: ${response.statusCode}');
+    print('BODY: ${response.body}');
+    print('=================================');
 
     final responseData = _decodeResponse(response);
 
@@ -379,29 +383,34 @@ class AuthService {
   // ----------------------------------
   // REINITIALISATION DU MOT DE PASSE
   // ----------------------------------
+Future<void> resetPassword({
+  required String token,
+  required String newPassword,
+}) async {
+  final response = await ApiService.post(
+    Uri.parse('$baseUrl/auth/reset-password'),
+    body: {
+      'token': token,
+      'new_password': newPassword,
+    },
+  );
 
-  Future<void> resetPassword({
-    required String token,
-    required String newPassword,
-  }) async {
-    final response = await ApiService.post(
-      Uri.parse('$baseUrl/auth/reset-password'),
-      body: {
-        'token': token,
-        'new_password': newPassword,
-      },
-    );
+  print('========== RESET PASSWORD DEBUG ==========');
+  print('STATUS: ${response.statusCode}');
+  print('BODY: ${response.body}');
+  print('TOKEN RECEIVED: ${token.isNotEmpty}');
+  print('TOKEN LENGTH: ${token.length}');
+  print('===========================================');
 
-    final responseData = _decodeResponse(response);
+  final responseData = _decodeResponse(response);
 
-    _checkExpectedStatus(
-      response,
-      responseData,
-      200,
-      'Impossible de réinitialiser le mot de passe.',
-    );
-  }
-
+  _checkExpectedStatus(
+    response,
+    responseData,
+    200,
+    'Impossible de réinitialiser le mot de passe.',
+  );
+}
   // ----------------------------------
   // MOT DE PASSE OUBLIE
   // ----------------------------------
@@ -413,6 +422,10 @@ class AuthService {
         'email': email.trim(),
       },
     );
+    print('========== FORGOT PASSWORD DEBUG ==========');
+    print('STATUS: ${response.statusCode}');
+    print('BODY: ${response.body}');
+    print('===========================================');
 
     final responseData = _decodeResponse(response);
 
