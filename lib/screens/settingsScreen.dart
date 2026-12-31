@@ -1,4 +1,4 @@
-
+import '../widgets/pole_position_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -345,6 +345,8 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+        drawer: const PolePositionDrawer(),
+
 
       appBar: const PolePositionAppBar(
         title: 'Paramètres',
