@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../services/authService.dart';
 import '../services/authState.dart';
+import '../widgets/turnstile_captcha.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -26,6 +27,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool obscurePassword = true;
   bool isLoading = false;
 
+  String captchaToken = '';
+
   @override
   void dispose() {
     usernameController.dispose();
@@ -41,7 +44,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!acceptTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tu dois accepter les conditions d’utilisation.'),
+          content: Text(
+            'Tu dois accepter les conditions d’utilisation.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (captchaToken.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Merci de valider la vérification de sécurité.',
+          ),
         ),
       );
       return;
@@ -55,9 +71,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: emailController.text.trim(),
         password: passwordController.text,
         acceptTerms: acceptTerms,
+        captchaToken: captchaToken,
       );
 
-      // Récupérer la session et le profil utilisateur
       await authState.refresh();
 
       if (!mounted) return;
@@ -74,7 +90,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
-      // GoRouter redirigera vers la configuration des favoris
       context.go('/');
     } catch (error) {
       if (!mounted) return;
@@ -175,7 +190,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   labelText: 'Confirmer le mot de passe',
                   prefixIcon: Icon(Icons.lock_outline),
                 ),
-
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Entre un mot de passe.';
@@ -183,6 +197,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   if (value.length < 8) {
                     return 'Minimum 8 caractères.';
+                  }
+
+                  if (value != passwordController.text) {
+                    return 'Les mots de passe ne correspondent pas.';
                   }
 
                   if (!RegExp(r'[0-9]').hasMatch(value)) {
@@ -195,23 +213,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   return null;
                 },
-
               ),
 
               const SizedBox(height: 16),
 
               CheckboxListTile(
                 value: acceptTerms,
-                onChanged: (value) {
-                  setState(() {
-                    acceptTerms = value ?? false;
-                  });
-                },
+                onChanged: isLoading
+                    ? null
+                    : (value) {
+                        setState(() {
+                          acceptTerms = value ?? false;
+                        });
+                      },
                 controlAffinity: ListTileControlAffinity.leading,
                 title: const Text(
                   'J’accepte les conditions d’utilisation et la politique de confidentialité.',
                 ),
                 contentPadding: EdgeInsets.zero,
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'Vérification de sécurité',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Center(
+                child: TurnstileCaptcha(
+                  onTokenReceived: (token) {
+                    if (!mounted) return;
+
+                    setState(() {
+                      captchaToken = token;
+                    });
+                  },
+                ),
               ),
 
               const SizedBox(height: 24),
@@ -229,5 +272,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-
-

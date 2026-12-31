@@ -340,11 +340,16 @@ class AuthService {
   // INSCRIPTION
   // ----------------------------------
 
+  // ----------------------------------
+  // INSCRIPTION
+  // ----------------------------------
+
   Future<Map<String, dynamic>> register({
     required String username,
     required String email,
     required String password,
     required bool acceptTerms,
+    required String captchaToken,
   }) async {
     final deviceId = await _getDeviceId();
 
@@ -358,6 +363,9 @@ class AuthService {
         'device_id': deviceId,
         'device_name': _getDeviceName(),
         'device_type': _getDeviceType(),
+
+        // Jeton Cloudflare Turnstile
+        'captchaToken': captchaToken,
       },
     );
 
@@ -379,7 +387,6 @@ class AuthService {
 
     return Map<String, dynamic>.from(data['user']);
   }
-
   // ----------------------------------
   // REINITIALISATION DU MOT DE PASSE
   // ----------------------------------
