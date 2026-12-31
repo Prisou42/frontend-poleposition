@@ -91,6 +91,10 @@ class _RacesScreenState extends State<RacesScreen> {
 
   Widget buildRace(Race race) {
     final imageUrl = RacesService.imageUrl(race.circuitImage);
+    debugPrint('COURSE : ${race.raceName}');
+    debugPrint(
+  'IMAGE : ${race.circuitImage} | URL : $imageUrl',
+);
 
     final source = race.circuitImageSource.trim();
     final sourceUrl = race.circuitImageSourceUrl.trim();

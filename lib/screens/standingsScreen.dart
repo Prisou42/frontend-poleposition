@@ -62,6 +62,8 @@ class _DriversStandingsScreenState
 
   Widget buildDriver(DriverStanding driver) {
     final flag = StandingsService.imageUrl(driver.flag);
+    debugPrint('PILOTE : ${driver.fullName}');
+    debugPrint('FLAG : ${driver.flag} | URL : $flag');
 
     return Card(
       margin: const EdgeInsets.symmetric(
