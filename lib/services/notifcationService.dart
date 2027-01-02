@@ -18,23 +18,19 @@ class NotificationService {
   static const String _preferenceKey = 'notifications_enabled';
 
   static bool _isEnabled = false;
+  static bool _listenersInitialized = false;
 
   static bool get isEnabled => _isEnabled;
-
-  static bool _listenersInitialized = false;
 
   // ----------------------------------
   // INITIALISATION
   // ----------------------------------
 
-  /// Initialise les préférences et les écouteurs FCM.
-  /// Ne demande jamais automatiquement l'autorisation.
   static Future<void> initialize() async {
     _initializeListeners();
+    await refreshStatus();
 
-    final enabled = await refreshStatus();
-
-    if (enabled) {
+    if (_isEnabled) {
       final token = await _messaging.getToken();
       debugPrint('FCM TOKEN: $token');
     }
@@ -44,8 +40,6 @@ class NotificationService {
   // ACTUALISATION DU STATUT
   // ----------------------------------
 
-  /// Vérifie que les notifications sont toujours autorisées
-  /// par le téléphone et activées dans les préférences.
   static Future<bool> refreshStatus() async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -57,7 +51,8 @@ class NotificationService {
       return false;
     }
 
-    final settings = await _messaging.getNotificationSettings();
+    final settings =
+        await _messaging.getNotificationSettings();
 
     final authorized =
         settings.authorizationStatus ==
@@ -69,7 +64,7 @@ class NotificationService {
       _isEnabled = false;
       await prefs.setBool(_preferenceKey, false);
 
-      debugPrint('FCM: Autorisation retirée ou indisponible');
+      debugPrint('FCM: Notifications non autorisées');
 
       return false;
     }
@@ -139,23 +134,45 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
 
     if (enabled) {
-      // Demande l'autorisation uniquement après
-      // l'action de l'utilisateur dans les paramètres.
+      // Vérifier d'abord l'autorisation actuelle.
+      var settings =
+          await _messaging.getNotificationSettings();
 
-      final authorized = await _requestPermission();
+      var authorized =
+          settings.authorizationStatus ==
+              AuthorizationStatus.authorized ||
+          settings.authorizationStatus ==
+              AuthorizationStatus.provisional;
+
+      // Demander la permission si elle n'est pas accordée.
+      if (!authorized) {
+        settings = await _messaging.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+
+        authorized =
+            settings.authorizationStatus ==
+                AuthorizationStatus.authorized ||
+            settings.authorizationStatus ==
+                AuthorizationStatus.provisional;
+      }
+
+      debugPrint(
+        'FCM PERMISSION: ${settings.authorizationStatus}',
+      );
 
       if (!authorized) {
         _isEnabled = false;
-
         await prefs.setBool(_preferenceKey, false);
 
-        debugPrint('FCM: Autorisation refusée');
+        debugPrint('FCM: Permission refusée');
 
         return false;
       }
 
       _isEnabled = true;
-
       await prefs.setBool(_preferenceKey, true);
 
       _initializeListeners();
@@ -169,39 +186,17 @@ class NotificationService {
       return true;
     }
 
-    // Désactivation.
-
+    // Désactivation dans PolePosition.
     _isEnabled = false;
 
     await prefs.setBool(_preferenceKey, false);
 
-    await _messaging.deleteToken();
+    // On conserve le token FCM.
+    // La désactivation effective côté serveur devra être
+    // gérée par une préférence ou un endpoint backend.
 
     debugPrint('FCM: Notifications désactivées');
 
-    // Désactivation backend à ajouter.
-
     return true;
-  }
-
-  // ----------------------------------
-  // AUTORISATION SYSTEME
-  // ----------------------------------
-
-  static Future<bool> _requestPermission() async {
-    final settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    debugPrint(
-      'FCM PERMISSION: ${settings.authorizationStatus}',
-    );
-
-    return settings.authorizationStatus ==
-            AuthorizationStatus.authorized ||
-        settings.authorizationStatus ==
-            AuthorizationStatus.provisional;
   }
 }

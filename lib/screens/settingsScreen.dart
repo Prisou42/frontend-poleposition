@@ -111,62 +111,53 @@ class _SettingsScreenState extends State<SettingsScreen>
   // NOTIFICATIONS
   // ----------------------------------
 
-  Future<void> _toggleNotifications(bool enabled) async {
-    if (_isUpdatingNotifications) return;
+
+Future<void> _toggleNotifications(bool enabled) async {
+  if (_isUpdatingNotifications) return;
+
+  setState(() {
+    _isUpdatingNotifications = true;
+  });
+
+  try {
+    final success =
+        await NotificationService.setNotificationsEnabled(enabled);
+
+    if (!mounted) return;
 
     setState(() {
-      _isUpdatingNotifications = true;
+      _notificationsEnabled = success && enabled;
     });
 
-    try {
-      final success =
-          await NotificationService.setNotificationsEnabled(enabled);
-
-      if (!mounted) return;
-
-      if (success) {
-        setState(() {
-          _notificationsEnabled = enabled;
-        });
-
-        _showMessage(
-          enabled
-              ? 'Notifications activées.'
-              : 'Notifications désactivées.',
-        );
-      } else {
-        setState(() {
-          _notificationsEnabled = false;
-        });
-
-        final status = await Permission.notification.status;
-
-        if (!mounted) return;
-
-        if (status.isPermanentlyDenied) {
-          _showNotificationSettingsDialog();
-        } else {
-          _showMessage(
-            'Tu dois autoriser les notifications pour les activer.',
-            error: true,
-          );
-        }
-      }
-    } catch (error) {
-      if (!mounted) return;
-
+    if (success) {
       _showMessage(
-        _errorMessage(error),
-        error: true,
+        enabled
+            ? 'Notifications activées.'
+            : 'Notifications désactivées.',
       );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isUpdatingNotifications = false;
-        });
-      }
+    } else {
+      _showNotificationSettingsDialog();
+    }
+  } catch (error) {
+    if (!mounted) return;
+
+    setState(() {
+      _notificationsEnabled = false;
+    });
+
+    _showMessage(
+      _errorMessage(error),
+      error: true,
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isUpdatingNotifications = false;
+      });
     }
   }
+}
+
 
   void _showNotificationSettingsDialog() {
     showDialog(
