@@ -86,7 +86,7 @@ class _PolePositionDrawerState extends State<PolePositionDrawer> {
           _buildLogo(),
           const SizedBox(height: 12),
           const Text(
-            'THE HOME OF FORMULA 1',
+            'TOUT L''ACTU DE LA FORMULE 1',
             style: TextStyle(
               color: poleGrey,
               fontSize: 10,

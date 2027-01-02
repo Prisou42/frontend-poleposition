@@ -132,174 +132,223 @@ class _RegisterScreenState extends State<RegisterScreen> {
       appBar: AppBar(
         title: const Text('Créer un compte'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: usernameController,
-                enabled: !isLoading,
-                decoration: const InputDecoration(
-                  labelText: 'Nom d’utilisateur',
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Entre un nom d’utilisateur.';
-                  }
-                  return null;
-                },
-              ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 12),
 
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: emailController,
-                enabled: !isLoading,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Adresse e-mail',
-                  prefixIcon: Icon(Icons.email_outlined),
-                ),
-                validator: (value) {
-                  final email = value?.trim() ?? '';
-
-                  if (!RegExp(
-                    r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                  ).hasMatch(email)) {
-                    return 'Adresse e-mail invalide.';
-                  }
-
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: passwordController,
-                enabled: !isLoading,
-                obscureText: obscurePassword,
-                decoration: InputDecoration(
-                  labelText: 'Mot de passe',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      obscurePassword
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                    ),
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            setState(() {
-                              obscurePassword = !obscurePassword;
-                            });
-                          },
+                // LOGO POLEPOSITION
+                Center(
+                  child: Image.asset(
+                    'assets/images/poleposition_logo.png',
+                    width: 110,
+                    height: 110,
+                    fit: BoxFit.contain,
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.length < 8) {
-                    return 'Minimum 8 caractères.';
-                  }
 
-                  if (!RegExp(r'[0-9]').hasMatch(value)) {
-                    return 'Ajoute au moins un chiffre.';
-                  }
+                const SizedBox(height: 12),
 
-                  if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
-                    return 'Ajoute au moins un caractère spécial.';
-                  }
-
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: confirmPasswordController,
-                enabled: !isLoading,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Confirmer le mot de passe',
-                  prefixIcon: Icon(Icons.lock_outline),
+                const Text(
+                  'Rejoins la grille de départ',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Entre un mot de passe.';
-                  }
 
-                  if (value != passwordController.text) {
-                    return 'Les mots de passe ne correspondent pas.';
-                  }
+                const SizedBox(height: 8),
 
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              CheckboxListTile(
-                value: acceptTerms,
-                onChanged: isLoading
-                    ? null
-                    : (value) {
-                        setState(() {
-                          acceptTerms = value ?? false;
-                        });
-                      },
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text(
-                  'J’accepte les conditions d’utilisation et la politique de confidentialité.',
+                const Text(
+                  'Crée ton compte PolePosition',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 14,
+                  ),
                 ),
-                contentPadding: EdgeInsets.zero,
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 28),
 
-              const Text(
-                'Vérification de sécurité',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Center(
-                child: TurnstileCaptcha(
-                  key: captchaWidgetKey,
-                  onTokenReceived: (token) {
-                    if (!mounted) return;
-
-                    setState(() {
-                      captchaToken = token;
-                    });
+                TextFormField(
+                  controller: usernameController,
+                  enabled: !isLoading,
+                  decoration: const InputDecoration(
+                    labelText: 'Nom d’utilisateur',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Entre un nom d’utilisateur.';
+                    }
+                    return null;
                   },
                 ),
-              ),
 
-              const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-              ElevatedButton(
-                onPressed: isLoading ? null : handleRegister,
-                child: isLoading
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Text('Créer mon compte'),
-              ),
-            ],
+                TextFormField(
+                  controller: emailController,
+                  enabled: !isLoading,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Adresse e-mail',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+
+                    if (!RegExp(
+                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                    ).hasMatch(email)) {
+                      return 'Adresse e-mail invalide.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: passwordController,
+                  enabled: !isLoading,
+                  obscureText: obscurePassword,
+                  decoration: InputDecoration(
+                    labelText: 'Mot de passe',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscurePassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                      ),
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              setState(() {
+                                obscurePassword = !obscurePassword;
+                              });
+                            },
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.length < 8) {
+                      return 'Minimum 8 caractères.';
+                    }
+
+                    if (!RegExp(r'[0-9]').hasMatch(value)) {
+                      return 'Ajoute au moins un chiffre.';
+                    }
+
+                    if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
+                      return 'Ajoute au moins un caractère spécial.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: confirmPasswordController,
+                  enabled: !isLoading,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirmer le mot de passe',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Entre un mot de passe.';
+                    }
+
+                    if (value != passwordController.text) {
+                      return 'Les mots de passe ne correspondent pas.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                CheckboxListTile(
+                  value: acceptTerms,
+                  onChanged: isLoading
+                      ? null
+                      : (value) {
+                          setState(() {
+                            acceptTerms = value ?? false;
+                          });
+                        },
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'J’accepte les conditions d’utilisation et la politique de confidentialité.',
+                  ),
+                  contentPadding: EdgeInsets.zero,
+                ),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Vérification de sécurité',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                Center(
+                  child: TurnstileCaptcha(
+                    key: captchaWidgetKey,
+                    onTokenReceived: (token) {
+                      if (!mounted) return;
+
+                      setState(() {
+                        captchaToken = token;
+                      });
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                ElevatedButton(
+                  onPressed: isLoading ? null : handleRegister,
+                  child: isLoading
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text('Créer mon compte'),
+                ),
+
+                const SizedBox(height: 12),
+
+                TextButton(
+                  onPressed: isLoading
+                      ? null
+                      : () => context.go('/login'),
+                  child: const Text(
+                    'Déjà un compte ? Connecte-toi',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

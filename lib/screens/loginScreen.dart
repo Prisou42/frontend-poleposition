@@ -31,9 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
 
-      // GoRouter gère la redirection
       context.go('/');
-
     } catch (error) {
       if (!mounted) return;
 
@@ -51,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PolePosition'),
+        title: const Text('Connexion'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -59,7 +57,19 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 30),
+
+              // LOGO POLEPOSITION
+              Center(
+                child: Image.asset(
+                  'assets/images/poleposition_logo.png',
+                  width: 125,
+                  height: 125,
+                  fit: BoxFit.contain,
+                ),
+              ),
+
+              const SizedBox(height: 20),
 
               const Text(
                 'Bienvenue sur PolePosition',
@@ -70,27 +80,36 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 8),
+
+              const Text(
+                'Toute la F1. Toute la passion.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontSize: 14,
+                ),
+              ),
+
+              const SizedBox(height: 35),
 
               MyForm(
-  onLogin: handleLogin,
-),
+                onLogin: handleLogin,
+              ),
 
-const SizedBox(height: 8),
+              const SizedBox(height: 8),
 
-Align(
-  alignment: Alignment.centerRight,
-  child: TextButton(
-    onPressed: () {
-      context.go('/forgot-password');
-    },
-    child: const Text(
-      'Mot de passe oublié ?',
-    ),
-  ),
-),
-
-const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    context.go('/forgot-password');
+                  },
+                  child: const Text(
+                    'Mot de passe oublié ?',
+                  ),
+                ),
+              ),
 
               const SizedBox(height: 20),
 
@@ -109,9 +128,3 @@ const SizedBox(height: 12),
     );
   }
 }
-
-
-
-
-
-
