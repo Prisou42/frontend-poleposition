@@ -62,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // LOGO POLEPOSITION
               Center(
                 child: Image.asset(
-                  'assets/images/poleposition_logo.png',
+                  'assets/images/pole_position.png',
                   width: 125,
                   height: 125,
                   fit: BoxFit.contain,

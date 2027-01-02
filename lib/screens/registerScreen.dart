@@ -145,7 +145,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // LOGO POLEPOSITION
                 Center(
                   child: Image.asset(
-                    'assets/images/poleposition_logo.png',
+                    'assets/images/pole_position.png',
                     width: 110,
                     height: 110,
                     fit: BoxFit.contain,
