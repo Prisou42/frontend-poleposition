@@ -365,7 +365,7 @@ class AuthService {
         'device_type': _getDeviceType(),
 
         // Jeton Cloudflare Turnstile
-        'captchaToken': captchaToken,
+        'turnstile_token': captchaToken,
       },
     );
 
@@ -422,27 +422,32 @@ Future<void> resetPassword({
   // MOT DE PASSE OUBLIE
   // ----------------------------------
 
-  Future<void> forgotPassword(String email) async {
-    final response = await ApiService.post(
-      Uri.parse('$baseUrl/auth/forgot-password'),
-      body: {
-        'email': email.trim(),
-      },
-    );
-    print('========== FORGOT PASSWORD DEBUG ==========');
-    print('STATUS: ${response.statusCode}');
-    print('BODY: ${response.body}');
-    print('===========================================');
+Future<void> forgotPassword({
+  required String email,
+  required String captchaToken,
+}) async {
+  final response = await ApiService.post(
+    Uri.parse('$baseUrl/auth/forgot-password'),
+    body: {
+      'email': email.trim(),
+      'turnstile_token': captchaToken,
+    },
+  );
 
-    final responseData = _decodeResponse(response);
+  print('========== FORGOT PASSWORD DEBUG ==========');
+  print('STATUS: ${response.statusCode}');
+  print('BODY: ${response.body}');
+  print('===========================================');
 
-    _checkExpectedStatus(
-      response,
-      responseData,
-      200,
-      'Impossible d’envoyer le lien de réinitialisation.',
-    );
-  }
+  final responseData = _decodeResponse(response);
+
+  _checkExpectedStatus(
+    response,
+    responseData,
+    200,
+    'Impossible d’envoyer le lien de réinitialisation.',
+  );
+}
 
   // ----------------------------------
   // SUPPRESSION LOCALE DES TOKENS

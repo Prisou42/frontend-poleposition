@@ -22,41 +22,35 @@ class TurnstileCaptcha extends StatefulWidget {
 }
 
 class _TurnstileCaptchaState extends State<TurnstileCaptcha> {
-  String? token;
-
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        CloudflareTurnstile(
-          siteKey: turnstileSiteKey,
-          baseUrl: turnstileBaseUrl,
-          options: TurnstileOptions(
-            size: TurnstileSize.normal,
-            theme: TurnstileTheme.dark,
-            retryAutomatically: true,
-          ),
-          onTokenReceived: (value) {
-            setState(() {
-              token = value;
-            });
-            widget.onTokenReceived(value);
-          },
-          onTokenExpired: () {
-            setState(() {
-              token = null;
-            });
-            widget.onTokenReceived('');
-          },
-          onError: (error) {
-            setState(() {
-              token = null;
-            });
-            widget.onTokenReceived('');
-            debugPrint('TURNSTILE ERROR: $error');
-          },
-        ),
-      ],
+    return CloudflareTurnstile(
+      siteKey: turnstileSiteKey,
+      baseUrl: turnstileBaseUrl,
+      options: TurnstileOptions(
+        size: TurnstileSize.normal,
+        theme: TurnstileTheme.dark,
+        retryAutomatically: true,
+      ),
+      onTokenReceived: (value) {
+        if (!mounted) return;
+
+        widget.onTokenReceived(value);
+      },
+      onTokenExpired: () {
+        if (!mounted) return;
+
+        widget.onTokenReceived('');
+      },
+      onError: (error) {
+        if (!mounted) return;
+
+        widget.onTokenReceived('');
+
+        debugPrint(
+          '[TURNSTILE ERROR] $error',
+        );
+      },
     );
   }
 }

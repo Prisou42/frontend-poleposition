@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../services/authService.dart';
+import '../widgets/turnstile_captcha.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -15,29 +16,54 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState
     extends State<ForgotPasswordScreen> {
   final AuthService _authService = AuthService();
+
   final TextEditingController _emailController =
       TextEditingController();
 
   bool _isLoading = false;
+  String _captchaToken = '';
 
   Future<void> _sendResetEmail() async {
+    if (_isLoading) return;
+
     final email = _emailController.text.trim();
 
-    if (email.isEmpty) {
+    if (email.isEmpty ||
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+            .hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Veuillez saisir votre adresse e-mail.'),
+          content: Text(
+            'Veuillez saisir une adresse e-mail valide.',
+          ),
         ),
       );
       return;
     }
 
+    if (_captchaToken.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Veuillez valider le CAPTCHA avant de continuer.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final token = _captchaToken;
+
     setState(() {
       _isLoading = true;
+      _captchaToken = '';
     });
 
     try {
-      await _authService.forgotPassword(email);
+      await _authService.forgotPassword(
+        email: email,
+        captchaToken: token,
+      );
 
       if (!mounted) return;
 
@@ -127,6 +153,20 @@ class _ForgotPasswordScreenState
 
               const SizedBox(height: 25),
 
+              Center(
+                child: TurnstileCaptcha(
+                  onTokenReceived: (token) {
+                    if (!mounted) return;
+
+                    setState(() {
+                      _captchaToken = token;
+                    });
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
               ElevatedButton(
                 onPressed:
                     _isLoading ? null : _sendResetEmail,
@@ -144,9 +184,9 @@ class _ForgotPasswordScreenState
               const SizedBox(height: 15),
 
               TextButton(
-                onPressed: () {
-                  context.go('/login');
-                },
+                onPressed: _isLoading
+                    ? null
+                    : () => context.go('/login'),
                 child: const Text('Retour à la connexion'),
               ),
             ],

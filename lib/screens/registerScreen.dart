@@ -15,7 +15,6 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final AuthService authService = AuthService();
-
   final formKey = GlobalKey<FormState>();
 
   final usernameController = TextEditingController();
@@ -28,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool isLoading = false;
 
   String captchaToken = '';
+  Key captchaWidgetKey = UniqueKey();
 
   @override
   void dispose() {
@@ -39,6 +39,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> handleRegister() async {
+    if (isLoading) return;
+
     if (!formKey.currentState!.validate()) return;
 
     if (!acceptTerms) {
@@ -63,7 +65,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    setState(() => isLoading = true);
+    final token = captchaToken;
+
+    setState(() {
+      isLoading = true;
+      captchaToken = '';
+    });
+
+    bool registrationCompleted = false;
 
     try {
       await authService.register(
@@ -71,7 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: emailController.text.trim(),
         password: passwordController.text,
         acceptTerms: acceptTerms,
-        captchaToken: captchaToken,
+        captchaToken: token,
       );
 
       await authState.refresh();
@@ -83,6 +92,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'Compte créé, mais impossible de récupérer la session.',
         );
       }
+
+      registrationCompleted = true;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -103,7 +114,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() => isLoading = false);
+        setState(() {
+          isLoading = false;
+
+          if (!registrationCompleted) {
+            captchaToken = '';
+            captchaWidgetKey = UniqueKey();
+          }
+        });
       }
     }
   }
@@ -123,6 +141,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               TextFormField(
                 controller: usernameController,
+                enabled: !isLoading,
                 decoration: const InputDecoration(
                   labelText: 'Nom d’utilisateur',
                   prefixIcon: Icon(Icons.person_outline),
@@ -139,15 +158,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               TextFormField(
                 controller: emailController,
+                enabled: !isLoading,
                 keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'Adresse e-mail',
                   prefixIcon: Icon(Icons.email_outlined),
                 ),
                 validator: (value) {
-                  if (value == null || !value.contains('@')) {
+                  final email = value?.trim() ?? '';
+
+                  if (!RegExp(
+                    r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                  ).hasMatch(email)) {
                     return 'Adresse e-mail invalide.';
                   }
+
                   return null;
                 },
               ),
@@ -156,6 +182,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               TextFormField(
                 controller: passwordController,
+                enabled: !isLoading,
                 obscureText: obscurePassword,
                 decoration: InputDecoration(
                   labelText: 'Mot de passe',
@@ -166,17 +193,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ? Icons.visibility
                           : Icons.visibility_off,
                     ),
-                    onPressed: () {
-                      setState(() {
-                        obscurePassword = !obscurePassword;
-                      });
-                    },
+                    onPressed: isLoading
+                        ? null
+                        : () {
+                            setState(() {
+                              obscurePassword = !obscurePassword;
+                            });
+                          },
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.length < 8) {
                     return 'Minimum 8 caractères.';
                   }
+
+                  if (!RegExp(r'[0-9]').hasMatch(value)) {
+                    return 'Ajoute au moins un chiffre.';
+                  }
+
+                  if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
+                    return 'Ajoute au moins un caractère spécial.';
+                  }
+
                   return null;
                 },
               ),
@@ -185,6 +223,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               TextFormField(
                 controller: confirmPasswordController,
+                enabled: !isLoading,
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'Confirmer le mot de passe',
@@ -195,20 +234,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return 'Entre un mot de passe.';
                   }
 
-                  if (value.length < 8) {
-                    return 'Minimum 8 caractères.';
-                  }
-
                   if (value != passwordController.text) {
                     return 'Les mots de passe ne correspondent pas.';
-                  }
-
-                  if (!RegExp(r'[0-9]').hasMatch(value)) {
-                    return 'Ajoute au moins un chiffre.';
-                  }
-
-                  if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
-                    return 'Ajoute au moins un caractère spécial.';
                   }
 
                   return null;
@@ -247,6 +274,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               Center(
                 child: TurnstileCaptcha(
+                  key: captchaWidgetKey,
                   onTokenReceived: (token) {
                     if (!mounted) return;
 
@@ -262,7 +290,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ElevatedButton(
                 onPressed: isLoading ? null : handleRegister,
                 child: isLoading
-                    ? const CircularProgressIndicator()
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
                     : const Text('Créer mon compte'),
               ),
             ],
